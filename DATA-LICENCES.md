@@ -1,0 +1,30 @@
+# Licences and attribution of the texts
+
+This program contains **no texts**. It downloads them, at your request, from public repositories and
+builds a search index on your own computer. The texts keep their own licences. The program's MIT licence
+(see `LICENSE`) covers only the program code and the small author/date table in `data/authors.csv`.
+
+| Collection | Source | Licence (as stated by the project) |
+|---|---|---|
+| First Thousand Years of Greek | https://github.com/OpenGreekAndLatin/First1KGreek (Open Greek and Latin, University of Leipzig) | CC BY-SA 4.0 |
+| Perseus Greek Literature | https://github.com/PerseusDL/canonical-greekLit (Perseus Digital Library, Tufts University) | mostly CC BY-SA 4.0; some files CC BY-NC-SA: check each file's header |
+| Perseus Latin Literature | https://github.com/PerseusDL/canonical-latinLit (Perseus Digital Library, Tufts University) | mostly CC BY-SA 4.0; some files CC BY-NC-SA: check each file's header |
+| Patrologia Latina (optional, ~1.5 GB download) | https://github.com/OpenGreekAndLatin/patrologia_latina-dev (Open Greek and Latin, University of Leipzig; edition of Migne's *Patrologia Latina*) | CC BY-SA 4.0 (stated in each file's header) |
+| Lemma data | Universal Dependencies treebanks: UD_Ancient_Greek-Perseus, UD_Ancient_Greek-PROIEL, UD_Latin-Perseus, UD_Latin-PROIEL, UD_Latin-ITTB, UD_Latin-LLCT, UD_Latin-UDante (https://universaldependencies.org); and MorphGNT, https://github.com/morphgnt/sblgnt (lemmas of the Greek New Testament) | CC BY-SA / CC BY-NC-SA, depending on the treebank: see each repository |
+
+Please check the licence file of every repository before you republish anything derived from it.
+"Non-commercial" (NC) licences apply to some Perseus and treebank material.
+
+Every Excel export includes a sheet **Sources & licences** with the collections used and their attribution.
+
+## Not included
+
+* **TLG** (Thesaurus Linguae Graecae) and the **Loeb Classical Library** (digital or print) are licensed
+  products. Their texts cannot be redistributed or bundled, and this program does not read them.
+* If you hold a legitimate copy of other texts (plain text, TEI/EpiDoc XML, PDF with selectable text),
+  you can index them privately with *Sources → Add your own texts*.
+
+## Font
+
+The desktop window bundles the **Cardo** font (`assets/fonts/Cardo-Regular.ttf`, David J. Perry),
+licensed under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).

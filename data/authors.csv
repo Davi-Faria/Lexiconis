@@ -1,0 +1,280 @@
+# aliases (| separated, lower case, matched as whole words against the author/group name and the CTS group id);display name;from year;to year  (negative = BC)
+# Dates are conventional scholarly approximations (lifespan or floruit). Edit or extend freely;
+# a file named authors.csv in the program's data folder is read first and overrides this list.
+# ---- Greek: Archaic ----
+homer|homerus|tlg0012;Homer;-800;-700
+hesiod|hesiodus;Hesiod;-750;-650
+homeric hymns|homeric hymn|hymni homerici;Homeric Hymns;-700;-500
+archilochus;Archilochus;-680;-640
+tyrtaeus;Tyrtaeus;-650;-600
+solon;Solon;-638;-558
+sappho;Sappho;-630;-570
+alcaeus;Alcaeus;-620;-580
+theognis;Theognis;-600;-500
+anacreon;Anacreon;-582;-485
+simonides;Simonides;-556;-468
+bacchylides;Bacchylides;-520;-450
+pindar;Pindar;-518;-438
+# ---- Greek: Classical ----
+aeschylus|tlg0085;Aeschylus;-525;-456
+sophocles|tlg0011;Sophocles;-496;-406
+euripides|tlg0006;Euripides;-480;-406
+aristophanes|tlg0019;Aristophanes;-446;-386
+herodotus|tlg0016;Herodotus;-484;-425
+thucydides|tlg0003;Thucydides;-460;-400
+xenophon|tlg0032;Xenophon;-430;-354
+plato|tlg0059;Plato;-428;-348
+aristotle|tlg0086;Aristotle;-384;-322
+theophrastus;Theophrastus;-371;-287
+demosthenes|tlg0014;Demosthenes;-384;-322
+isocrates|tlg0010;Isocrates;-436;-338
+lysias|tlg0540;Lysias;-445;-380
+aeschines;Aeschines;-389;-314
+antiphon;Antiphon;-480;-411
+andocides;Andocides;-440;-390
+isaeus;Isaeus;-420;-350
+lycurgus;Lycurgus;-390;-324
+hyperides|hypereides;Hyperides;-390;-322
+dinarchus|deinarchus;Dinarchus;-361;-291
+# ---- Greek: Hellenistic ----
+menander;Menander;-342;-290
+epicurus;Epicurus;-341;-270
+callimachus;Callimachus;-310;-240
+theocritus|tlg0005;Theocritus;-300;-260
+apollonius rhodius|apollonius of rhodes|apollonius rhodes;Apollonius of Rhodes;-295;-215
+aratus;Aratus;-315;-240
+herodas|herondas;Herodas;-300;-250
+lycophron;Lycophron;-300;-250
+euclid;Euclid;-325;-265
+archimedes;Archimedes;-287;-212
+eratosthenes;Eratosthenes;-276;-194
+nicander;Nicander;-200;-130
+moschus;Moschus;-150;-100
+bion;Bion;-150;-100
+polybius;Polybius;-200;-118
+septuagint|lxx|tlg0527;Septuagint;-300;-100
+diodorus siculus|diodorus;Diodorus Siculus;-90;-30
+dionysius of halicarnassus;Dionysius of Halicarnassus;-60;-7
+strabo;Strabo;-64;24
+# ---- Greek: Roman period, Jewish and Christian ----
+new testament|novum testamentum|tlg0031;New Testament;50;100
+philo of alexandria|philo judaeus|philo;Philo of Alexandria;-20;50
+josephus|flavius josephus;Josephus;37;100
+clement of rome;Clement of Rome;90;100
+ignatius;Ignatius of Antioch;35;108
+justin martyr;Justin Martyr;100;165
+irenaeus;Irenaeus;130;202
+clement of alexandria;Clement of Alexandria;150;215
+origen;Origen;185;253
+eusebius;Eusebius of Caesarea;260;340
+athanasius;Athanasius;296;373
+basil|basilius;Basil of Caesarea;330;379
+gregory of nazianzus|gregorius nazianzenus;Gregory of Nazianzus;329;390
+gregory of nyssa;Gregory of Nyssa;335;395
+dio chrysostom;Dio Chrysostom;40;115
+john chrysostom|iohannes chrysostomus|ioannes chrysostomus;John Chrysostom;349;407
+cyril of alexandria;Cyril of Alexandria;376;444
+theodoret;Theodoret of Cyrrhus;393;460
+epiphanius;Epiphanius of Salamis;310;403
+plutarch|tlg0007;Plutarch;46;120
+arrian;Arrian;86;160
+appian|appianus;Appian;95;165
+cassius dio|dio cassius;Cassius Dio;155;235
+lucian;Lucian;125;180
+pausanias;Pausanias;110;180
+epictetus;Epictetus;50;135
+marcus aurelius;Marcus Aurelius;121;180
+galen;Galen;129;216
+ptolemy|claudius ptolemaeus;Claudius Ptolemy;100;170
+aelius aristides|aristides aelius;Aelius Aristides;117;181
+diogenes laertius;Diogenes Laertius;200;250
+athenaeus;Athenaeus;170;230
+sextus empiricus;Sextus Empiricus;160;210
+plotinus;Plotinus;204;270
+porphyry|porphyrius;Porphyry;234;305
+iamblichus;Iamblichus;245;325
+proclus;Proclus;412;485
+philostratus;Philostratus;170;250
+quintus smyrnaeus;Quintus of Smyrna;250;400
+nonnus;Nonnus;400;500
+procopius;Procopius;500;565
+agathias;Agathias;532;580
+libanius;Libanius;314;393
+emperor julian|julian emperor|julian the apostate|flavius claudius julianus;Julian the Apostate;331;363
+themistius;Themistius;317;390
+synesius;Synesius;373;414
+stobaeus;Stobaeus;400;500
+hesychius;Hesychius;400;500
+photius;Photius;810;893
+michael psellus|psellus|psellos;Michael Psellus;1018;1078
+anna comnena|anna komnene;Anna Komnene;1083;1153
+hippocrates;Hippocrates (Hippocratic Corpus);-460;-370
+aeneas tacticus;Aeneas Tacticus;-360;-340
+demades;Demades;-380;-319
+demetrius of phaleron;Demetrius of Phaleron;-350;-280
+asclepiodotus;Asclepiodotus;-100;-50
+parthenius;Parthenius of Nicaea;-85;14
+onasander;Onasander;30;70
+barnabae epistula|epistle of barnabas;Epistle of Barnabas;70;135
+chariton;Chariton of Aphrodisias;50;150
+aretaeus;Aretaeus of Cappadocia;50;150
+harpocration;Harpocration;100;200
+achilles tatius;Achilles Tatius;150;200
+longus;Longus;150;250
+aelian|aelianus;Aelian;175;235
+oppian of apamea;Oppian of Apamea;211;217
+oppian;Oppian of Corycus;170;180
+colluthus;Colluthus;480;520
+john of damascus;John of Damascus;675;749
+zonaras;John Zonaras;1070;1140
+# ---- Latin: Republic ----
+livius andronicus;Livius Andronicus;-280;-200
+naevius;Naevius;-270;-201
+ennius;Ennius;-239;-169
+plautus|phi0119;Plautus;-254;-184
+terence|terentius|phi0134;Terence;-185;-159
+cato the elder|m porcius cato|porcius cato|cato marcus porcius;Cato the Elder;-234;-149
+lucilius;Lucilius;-180;-103
+accius;Accius;-170;-86
+lucretius;Lucretius;-99;-55
+catullus;Catullus;-84;-54
+cicero|tullius;Cicero;-106;-43
+caesar|julius caesar|iulius caesar;Julius Caesar;-100;-44
+sallust|sallustius;Sallust;-86;-35
+varro;Varro;-116;-27
+nepos;Cornelius Nepos;-110;-24
+vitruvius;Vitruvius;-80;-15
+# ---- Latin: Augustan and Early Empire ----
+virgil|vergil|vergilius|phi0690;Virgil;-70;-19
+horace|horatius;Horace;-65;-8
+livy|titus livius|livius;Livy;-59;17
+tibullus;Tibullus;-55;-19
+propertius;Propertius;-50;-15
+ovid|ovidius;Ovid;-43;17
+augustus|res gestae;Augustus;-63;14
+celsus|aulus cornelius celsus;Celsus (medical writer);-25;50
+manilius;Manilius;-10;40
+velleius paterculus;Velleius Paterculus;-20;30
+phaedrus;Phaedrus;-15;50
+seneca the elder|seneca rhetor;Seneca the Elder;-54;39
+seneca the younger|seneca|annaeus seneca;Seneca the Younger;-4;65
+valerius maximus;Valerius Maximus;14;50
+columella;Columella;4;70
+pomponius mela;Pomponius Mela;25;65
+calpurnius siculus;Calpurnius Siculus;40;70
+lucan|lucanus;Lucan;39;65
+persius;Persius;34;62
+petronius;Petronius;27;66
+pliny the elder|plinius maior;Pliny the Elder;23;79
+pliny the younger|plinius minor|caecilius secundus;Pliny the Younger;61;113
+quintilian|quintilianus;Quintilian;35;100
+statius;Statius;45;96
+martial|martialis;Martial;40;104
+valerius flaccus;Valerius Flaccus;40;90
+silius italicus;Silius Italicus;26;101
+frontinus;Frontinus;40;103
+curtius rufus|quintus curtius;Curtius Rufus;1;100
+tacitus;Tacitus;56;120
+juvenal|iuvenalis;Juvenal;55;138
+suetonius;Suetonius;69;122
+florus;Florus;100;150
+apuleius;Apuleius;124;170
+aulus gellius|gellius;Aulus Gellius;125;180
+# ---- Latin: Late Antique and Medieval ----
+tertullian|tertullianus;Tertullian;155;220
+minucius felix;Minucius Felix;150;250
+cyprian;Cyprian;200;258
+lactantius;Lactantius;250;325
+apicius;Apicius;300;500
+historia augusta|scriptores historiae augustae;Historia Augusta;300;400
+donatus;Aelius Donatus;320;380
+eutropius;Eutropius;320;390
+aurelius victor;Aurelius Victor;320;390
+ausonius;Ausonius;310;395
+ammianus marcellinus;Ammianus Marcellinus;330;395
+ambrose|ambrosius;Ambrose;340;397
+jerome|hieronymus;Jerome;347;420
+prudentius;Prudentius;348;413
+augustine|augustinus;Augustine;354;430
+paulinus of nola;Paulinus of Nola;354;431
+sulpicius severus;Sulpicius Severus;363;425
+servius;Servius;370;430
+claudian|claudianus;Claudian;370;404
+orosius;Orosius;375;418
+macrobius;Macrobius;380;430
+vulgate|biblia vulgata;Vulgate;382;405
+sidonius apollinaris;Sidonius Apollinaris;430;489
+boethius;Boethius;480;524
+cassiodorus;Cassiodorus;485;585
+jordanes;Jordanes;500;570
+venantius fortunatus;Venantius Fortunatus;530;600
+gregory of tours|gregorius turonensis;Gregory of Tours;538;594
+gregory the great|gregorius magnus;Gregory the Great;540;604
+isidore of seville|isidorus hispalensis;Isidore of Seville;560;636
+bede|beda;Bede;673;735
+# ---- additional Greek authors common in First1KGreek ----
+chrysippus;Chrysippus;-279;-206
+antisthenes;Antisthenes;-445;-365
+teles megarenesis|teles of megara;Teles;-280;-220
+musonius rufus;Musonius Rufus;30;101
+nicomachus of gerasa;Nicomachus of Gerasa;60;120
+soranus;Soranus of Ephesus;98;138
+hero of alexandria;Hero of Alexandria;10;100
+hermetica;Hermetica;100;300
+alexander of aphrodisias;Alexander of Aphrodisias;175;225
+aelius herodianus|herodian;Aelius Herodianus;150;200
+apollonius dyscolus;Apollonius Dyscolus;100;200
+hephaestion;Hephaestion;130;170
+hermogenes;Hermogenes of Tarsus;160;225
+athenagoras;Athenagoras of Athens;133;190
+diophantus;Diophantus of Alexandria;200;300
+cassius longinus;Cassius Longinus;213;273
+methodius;Methodius of Olympus;250;311
+didymus alexandrinus|didymus the blind;Didymus the Blind;313;398
+theodoretus;Theodoret of Cyrrhus;393;460
+marcianus of heraclea;Marcian of Heraclea;400;500
+ammonius;Ammonius Hermiae;440;520
+eutocius;Eutocius of Ascalon;480;540
+john philoponus|philoponus;John Philoponus;490;570
+olympiodorus;Olympiodorus the Younger;495;570
+simplicius;Simplicius;490;560
+michael of ephesus;Michael of Ephesus;1050;1150
+# ---- Latin forms of names used in the Patrologia Latina ----
+gregorius i magnus|gregorius magnus;Gregory the Great;540;604
+isidorus hispaliensis;Isidore of Seville;560;636
+leo i magnus|leo the great;Pope Leo I;400;461
+rufinus aquileiensis|tyrannius rufinus;Rufinus of Aquileia;344;411
+hilarius pictaviensis|hilarius pictavensis;Hilary of Poitiers;310;367
+benedictus nursinus;Benedict of Nursia;480;547
+fulgentius ruspensis;Fulgentius of Ruspe;462;527
+maximus taurinensis;Maximus of Turin;380;420
+prosperus aquitanus;Prosper of Aquitaine;390;455
+primasius adrumetanus;Primasius of Hadrumetum;500;560
+petrus chrysologus;Peter Chrysologus;380;450
+germanus parisiensis;Germanus of Paris;496;576
+arnobius;Arnobius of Sicca;250;330
+victorinus afer|marius victorinus;Marius Victorinus;300;365
+dionysius exiguus;Dionysius Exiguus;470;544
+facundus hermianensis;Facundus of Hermiane;500;571
+constantinus imperator;Constantine I;272;337
+taio caesaraugustanus;Taio of Zaragoza;600;683
+justinianus imperator|iustinianus imperator;Justinian I;482;565
+aurelius symmachus;Symmachus;340;402
+avitus viennensis;Avitus of Vienne;450;518
+caesarius arelatensis;Caesarius of Arles;470;542
+marius mercator;Marius Mercator;390;451
+innocentius i;Pope Innocent I;401;417
+victor capuanus;Victor of Capua;500;554
+damasus i;Pope Damasus I;305;384
+iulius i|julius i;Pope Julius I;337;352
+gaudentius brixiae|gaudentius brixiensis;Gaudentius of Brescia;360;410
+columbanus hibernus|columbanus;Columbanus;543;615
+eucherius lugdunensis|eucherius lugdonensis;Eucherius of Lyon;380;449
+fulgentius ferrandus;Fulgentius Ferrandus;480;546
+braulio caesaraugustanus|braulio caesaraugustiani;Braulio of Zaragoza;590;651
+novatianus;Novatian;200;258
+fredegarius;Fredegar;600;700
+ss cornelius;Pope Cornelius;251;253
+tichonius afer|tyconius;Tyconius;330;390
+salvianus massiliensis;Salvian of Marseille;400;480
+gildas sapiens|gildas;Gildas;500;570

@@ -1,0 +1,38 @@
+[package]
+name = "greek-latin-search"
+version = "0.1.0"
+edition = "2021"
+description = "Offline search tool for Greek and Latin primary sources (TEI/EpiDoc, plain text, PDF)"
+license = "MIT"
+rust-version = "1.95"
+
+[[bin]]
+name = "glsearch"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+bincode = "1.3"
+quick-xml = "0.31"
+regex = "1.10"
+unicode-normalization = "0.1"
+rayon = "1.8"
+tiny_http = "0.12"
+ureq = { version = "2.9", default-features = false, features = ["tls", "native-certs", "gzip"] }
+zip = { version = "0.6", default-features = false, features = ["deflate"] }
+walkdir = "2"
+rust_xlsxwriter = "0.64"
+pdf-extract = { version = "0.7", optional = true }
+eframe = { version = "0.38", optional = true, default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "clipboard", "links"] }
+
+[features]
+default = ["pdf", "gui"]
+pdf = ["dep:pdf-extract"]
+gui = ["dep:eframe"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true

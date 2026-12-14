@@ -1,0 +1,6 @@
+/target
+*.idx
+*.bin
+/downloads
+/staging
+.DS_Store

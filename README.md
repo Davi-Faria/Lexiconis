@@ -1,2 +1,128 @@
-# Lexiconis
+# Lexiconis - Greek \& Latin Search
 
+An offline search tool for Greek and Latin primary sources, in the spirit of TLG / Perseus word search. One program for Windows, macOS and Linux, with no installer and nothing else to install. It downloads open-licensed texts once, indexes them on your computer, and then searches them in milliseconds.
+
+It has two interfaces that use the same search engine and the same texts:
+
+- **A desktop window** (the default; built with egui), with polytonic Greek shown in a bundled font.
+- **A browser interface** (`glsearch --web`), the same features in your web browser.
+
+## What it does
+
+- **Word search with many variations:** whole word, begins/ends with, contains, wildcards, regular expressions, exact phrase, words near each other, all forms of a word (lemma).
+- **Citation-ready results:** reference (e.g. *Iliad* 1.1, Plato 327a), CTS URN, author, conventional date, the words around the hit, an aligned English translation when one is installed, and links to the passage in Scaife Viewer and the word in Logeion (LSJ and other dictionaries).
+- **A passage reader** that shows the surrounding lines with the translation.
+- **Export to Excel (.xlsx) or CSV**, including a *Sources \& licences* sheet.
+- **Your own texts:** plain text, TEI/EpiDoc XML, PDFs with selectable text, or a zip of these. Drag a file or folder onto the window to import it.
+
+## Download and run
+
+Download the file for your system from the **Releases** page, unzip it and start `glsearch` (`glsearch.exe` on Windows). The program window opens. On Linux the window needs a normal desktop (X11 or Wayland and OpenGL). If the window cannot be opened, the program starts the browser version automatically; you can also ask for it with `glsearch --web` (a console window then shows the address, something like `http://127.0.0.1:8765/`; it only listens on your own computer).
+
+The programs are not code-signed, so your system may warn you the first time:
+
+- **Windows:** SmartScreen → *More info* → *Run anyway*.
+- **macOS:** right-click the file → *Open*; or run `xattr -d com.apple.quarantine glsearch` in Terminal.
+- **Linux:** `chmod +x glsearch` first.
+
+### First run: get some texts
+
+Open the **Sources** tab and press *Download \& index* for the collections you want. They are downloaded from GitHub, indexed on your computer and stored in the data folder shown at the bottom of that tab.
+
+| Collection | Contents | Roughly (measured while developing) |
+| --- | --- | --- |
+| First Thousand Years of Greek | 1,100+ Greek works, \~23 million words: late antiquity, the Church Fathers, and the **Septuagint** (58 books; 14 of them also in a second edition) | 210 MB download, \~1 minute to index, \~390 MB on disk |
+| Perseus Greek | \~800 works (Homer, tragedy, historians, Plato, Aristotle, orators, the **New Testament** …), many aligned English translations | \~30 seconds, \~270 MB on disk |
+| Perseus Latin | \~360 works (Virgil, Cicero, Caesar, Livy, Ovid, Tacitus …), aligned translations | \~15 seconds, \~140 MB on disk |
+| Patrologia Latina (optional) | Migne's Latin Church Fathers and medieval authors, \~21 million words, OCR-based edition (expect errors) | **\~1.5 GB download**, \~15 seconds to index, \~230 MB on disk |
+| Lemma data | Universal Dependencies treebanks and MorphGNT; enables *All forms of the word* | small, a few seconds |
+
+All the text collections together need on the order of 2 GB of memory while the program runs (an estimate; they were measured separately). First Thousand Years of Greek is Greek only; Latin comes from Perseus and the Patrologia Latina. Some works appear in more than one collection, and a few (such as the Septuagint books with two editions) in more than one edition. Use the *Collections* and *Work(s)* filters (for example `1st1K-grc1`) if you do not want duplicates.
+
+You can also add any public GitHub repository that uses the CTS layout (a `data/` folder with TEI/EpiDoc files), for example `OpenGreekAndLatin/csel-dev` (not tested), or index a folder or a GitHub "Download ZIP" file you already have.
+
+### Other resources
+
+- **Septuagint:** included in First Thousand Years of Greek (above). Rahlfs' 1935 edition in the CCAT electronic version is under a restrictive licence that does not allow redistribution, so it is not included; if you have it legitimately you can index it yourself.
+- **Not included:** TLG and the Loeb Classical Library (licensed products), and the PHI Latin texts.
+- **Possible additions, not done yet:** the Papyri.info documentary and literary papyri (CC BY 3.0) and small epigraphic corpora such as I.Sicily. They need line-level references and date handling.
+
+## Searching
+
+| You type | Result |
+| --- | --- |
+| `λόγος`, `λογος`, `Λόγος` | the word, accents/case/final sigma ignored (tick *Accents must match* to be strict) |
+| `logos` or `lo/gos` | plain letters or TLG Beta Code are converted to Greek (and `logos` is also searched in Latin) |
+| `vir` | Latin: *u/v* and *i/j* are the same letter, so this also finds *uir*; optional `-que/-ne/-ve` |
+| `ἀρετ*`, `*ουσ`, `am?r` | `*` = any letters, `?` = one letter |
+| match type *Begins with / Ends with / Contains* | stems, endings, fragments |
+| match type *All forms (lemma)* | type any form; every attested form of that lemma is searched and listed |
+| match type *Regular expression* | tested against single words, lower case, without accents |
+| several words | exact phrase (also across verse lines), near each other (N words), all in one passage, or any |
+
+The α β γ button opens an on-screen keyboard with Greek letters and accents (it adds to the end of the search box). Filters: author, work (title or CTS id), collection, language, date range (negative years are BC; `500 BC` also works). Results can be sorted by collection, date or author and narrowed by clicking an author or work in the summary above the results.
+
+## How references, translations and dates work (read this before citing)
+
+- **References** come from the structure of the TEI files (book / chapter / section, verse lines, Stephanus-style milestones). Where a text has no fine structure, very long passages are cut into chunks of about 150 words that share the same reference. Texts with no citation structure at all (most of the Patrologia Latina) are located by paragraph number of the digital edition (`¶12`), which is not a traditional citation. Plain-text and PDF imports are numbered by paragraph or line.
+- **Translations** are matched by work. For each hit the program shows the translation unit that starts at or before the passage (for Perseus translations that is often a "card" of several lines). It is an alignment aid, not a line-by-line parallel text.
+- **Dates** come from a built-in table of conventional author dates (`data/authors.csv`). They are approximate, pseudepigrapha are left undated on purpose, and authors that are not in the table have no date (many Patrologia Latina authors, for example). To change or extend the table, create a file named `authors.csv` in the data folder with lines of the form `aliases;Display name;from year;to year` (aliases separated by `|`, negative years are BC; see `data/authors.csv`) and re-index the collection.
+- **Lemma search** relies on word forms found in the treebanks and MorphGNT (about 1.6 million words). Forms that never occur there are not found; use *Begins with* or wildcards to catch them. A few annotation errors remain in the treebanks.
+- **Author names** are the catalogue names of the source collection, replaced by a standard name when the author is in the date table.
+
+## Your own texts and PDFs
+
+*Sources → Add your own texts* accepts `.txt`, TEI/EpiDoc `.xml`, `.pdf` and `.zip` (in the window, drag a file or folder onto it or type its path). Give an author, a language and optionally a date so that results can be filtered and cited. For PDFs, the text must be selectable (not a scan; scans need OCR first), and old non-Unicode Greek fonts often extract as nonsense. The program warns if the extracted text looks garbled. PDF passages are numbered by paragraph, not by page.
+
+**TLG and the Loeb Classical Library cannot be included.** They are licensed products; their texts are not open data and may not be copied into another tool. If you have legitimate exports of other texts, index them privately as above.
+
+## Command line (optional)
+
+```
+glsearch                                   open the program window
+glsearch --web [--port 8765] [--no-browser]   use the browser interface
+glsearch --data-dir FOLDER                 keep texts and indexes in FOLDER
+glsearch download first1k|perseus-greek|perseus-latin|patrologia-latina|owner/repo
+glsearch lemmas
+glsearch import-dir FOLDER --name "My texts" --lang grc --author "Plato"
+glsearch import-zip FILE.zip --name "Some repository"
+glsearch docs                              list every installed text (tab-separated)
+glsearch search "arma virumque" --lang lat --limit 5
+```
+
+On Windows the program is a window application; when you run these commands from a terminal their output appears in that terminal.
+
+## Build from source
+
+Install Rust 1.95 or newer (https://rustup.rs), then:
+
+```
+cargo build --release
+cargo test --release
+```
+
+The program is `target/release/glsearch`. The web page and the font are embedded in the program. For a smaller program without the desktop window (browser interface only): `cargo build --release --no-default-features --features pdf`.
+
+### Publishing downloads for all systems
+
+`.github/workflows/release.yml` builds Windows, macOS (Apple Silicon and Intel) and Linux packages. Push the project to GitHub, then create a release by pushing a version tag:
+
+```
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The packages appear on the repository's **Releases** page. If a job fails, open the failed step in the repository's **Actions** tab to see why.
+
+## Known limitations
+
+- Not code-signed (see the warnings above).
+- Only collections in TEI/EpiDoc with CTS metadata get full author/work/translation information.
+- Searching the translations themselves is not implemented; translations are shown next to Greek/Latin hits.
+- No statistics and no parallel reader (by design for this version).
+- A search for a very common word sorted by *date* has to scan everything and can take several seconds.
+- In the desktop window the on-screen keyboard adds characters at the end of the search box.
+
+## Licences
+
+Program: MIT (`LICENSE`). Texts keep their own licences and the font is under the SIL Open Font License: see `DATA-LICENCES.md`.
