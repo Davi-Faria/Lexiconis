@@ -1,4 +1,4 @@
-# Greek & Latin Search
+# Lexiconis - Greek & Latin Search
 
 An offline search tool for Greek and Latin primary sources, in the spirit of TLG / Perseus word search.
 One program for Windows, macOS and Linux, with no installer and nothing else to install. It downloads
