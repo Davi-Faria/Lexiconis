@@ -151,6 +151,7 @@ struct ReaderData {
     title: String,
     meta: String,
     scaife: String,
+    link_label: String,
     lines: Vec<(String, String, bool)>,
     translations: Vec<(String, String, String)>,
     first: bool,
@@ -480,7 +481,8 @@ impl GuiApp {
             corpus: corpus.to_string(),
             title: format!("{}, {}", d.author, d.title),
             meta,
-            scaife: if d.urn.starts_with("urn:cts:") { format!("https://scaife.perseus.org/reader/{}:{}/", d.urn, center_ref) } else { String::new() },
+            scaife: crate::search::external_link(&d.urn, center_ref).0,
+            link_label: crate::search::external_link(&d.urn, center_ref).1,
             lines,
             translations,
             first: lo > d.p_start,
@@ -673,25 +675,25 @@ impl GuiApp {
         if v.hits.is_empty() && p.raw.is_empty() {
             ui.label("No matches. Try fewer words, ‘Begins with’, wildcards, or all forms of the word.");
         }
-        if p.facets.authors.len() > 1 {
-            ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Narrow to author:").weak());
-                for a in p.facets.authors.iter().take(12) {
-                    if ui.small_button(format!("{} ({})", a.name, a.count)).clicked() {
-                        action = Some(Action::Author(a.name.clone()));
+        if p.facets.authors.len() > 1 || p.facets.works.len() > 1 {
+            egui::CollapsingHeader::new(RichText::new("Narrow by author or work").weak()).default_open(false).show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("Author:").weak());
+                    for a in p.facets.authors.iter().take(12) {
+                        if ui.small_button(format!("{} ({})", a.name, a.count)).clicked() {
+                            action = Some(Action::Author(a.name.clone()));
+                        }
                     }
-                }
-            });
-        }
-        if p.facets.works.len() > 1 {
-            ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("or work:").weak());
-                for a in p.facets.works.iter().take(10) {
-                    if ui.small_button(format!("{} ({})", a.name, a.count)).clicked() {
-                        let mut parts = a.name.splitn(2, " — ");
-                        action = Some(Action::Work(parts.next().unwrap_or("").to_string(), parts.next().unwrap_or("").to_string()));
+                });
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("Work:").weak());
+                    for a in p.facets.works.iter().take(12) {
+                        if ui.small_button(format!("{} ({})", a.name, a.count)).clicked() {
+                            let mut parts = a.name.splitn(2, " — ");
+                            action = Some(Action::Work(parts.next().unwrap_or("").to_string(), parts.next().unwrap_or("").to_string()));
+                        }
                     }
-                }
+                });
             });
         }
         let limit = v.q.limit.max(1);
@@ -721,7 +723,7 @@ impl GuiApp {
                             ctx.copy_text(cite);
                         }
                         if !h.scaife.is_empty() {
-                            ui.hyperlink_to("Scaife", &h.scaife);
+                            ui.hyperlink_to(if h.link_label.is_empty() { "Link" } else { h.link_label.as_str() }, &h.scaife);
                         }
                         if !h.logeion.is_empty() {
                             ui.hyperlink_to("Logeion", &h.logeion);
@@ -770,6 +772,7 @@ impl GuiApp {
         let mut goto: Option<(String, u32)> = None;
         if let Some(r) = self.reader.as_ref() {
             egui::Window::new(RichText::new(&r.title).strong()).id(egui::Id::new("reader")).open(&mut open).default_size([760.0, 540.0]).show(ctx, |ui| {
+                ui.set_max_width(740.0);
                 ui.label(RichText::new(&r.meta).small().weak());
                 egui::ScrollArea::vertical().max_height(ui.available_height() - 40.0).auto_shrink([false, false]).show(ui, |ui| {
                     for (reference, text, center) in &r.lines {
@@ -777,7 +780,7 @@ impl GuiApp {
                         egui::Frame::new().fill(fill).show(ui, |ui| {
                             ui.horizontal_top(|ui| {
                                 ui.add_sized([60.0, 20.0], egui::Label::new(RichText::new(reference).small().weak()));
-                                ui.label(RichText::new(text).font(FontId::new(18.0, classical())));
+                                ui.add(egui::Label::new(RichText::new(text).font(FontId::new(18.0, classical()))).wrap());
                             });
                         });
                     }
@@ -797,7 +800,7 @@ impl GuiApp {
                         goto = Some((r.corpus.clone(), r.next_pid));
                     }
                     if !r.scaife.is_empty() {
-                        ui.hyperlink_to("Open in Scaife", &r.scaife);
+                        ui.hyperlink_to(format!("Open in {}", r.link_label), &r.scaife);
                     }
                 });
             });

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greek &amp; Latin Search</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Greek &amp; Latin Search</h1>
+  <nav>
+    <button class="tab active" data-tab="search">Search</button>
+    <button class="tab" data-tab="sources">Sources</button>
+    <button class="tab" data-tab="help">Help</button>
+  </nav>
+  <button id="quit" class="ghost" title="Stop the program">Quit</button>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<main>
+<!-- ===================== SEARCH ===================== -->
+<section id="tab-search" class="panel">
+  <form id="form" autocomplete="off">
+    <div class="searchrow">
+      <input id="q" type="text" spellcheck="false" placeholder="Type a word or phrase: λόγος, logos, lo/gos, arma virumque, ἀρετ*" autofocus>
+      <button type="submit" id="go" class="primary">Search</button>
+      <button type="button" id="kbtoggle" class="ghost" title="Greek letters and accents">α β γ</button>
+    </div>
+    <div id="keyboard" class="keyboard" hidden></div>
+
+    <div class="grid">
+      <label>Match type
+        <select id="mode">
+          <option value="exact">Whole word (accents ignored)</option>
+          <option value="lemma">All forms of the word (lemma)</option>
+          <option value="prefix">Begins with</option>
+          <option value="suffix">Ends with</option>
+          <option value="contains">Contains</option>
+          <option value="regex">Regular expression</option>
+        </select>
+      </label>
+      <label>Several words
+        <select id="multi">
+          <option value="phrase">Exact phrase (adjacent, in order)</option>
+          <option value="near">Near each other</option>
+          <option value="all">All in the same passage</option>
+          <option value="any">Any of the words</option>
+        </select>
+      </label>
+      <label id="nearwrap">Within (words)
+        <input id="near" type="number" min="1" max="200" value="10">
+      </label>
+      <label>Language
+        <select id="lang">
+          <option value="both">Greek and Latin</option>
+          <option value="grc">Greek only</option>
+          <option value="lat">Latin only</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="checks">
+      <label><input type="checkbox" id="diacritics"> Accents and breathings must match</label>
+      <label><input type="checkbox" id="enclitics"> Latin: also find with -que / -ne / -ve</label>
+      <label><input type="checkbox" id="elision"> Greek: also find elided forms (ἀλλ’, δ’)</label>
+    </div>
+
+    <details class="filters" id="filters">
+      <summary>Filters: author, work, collection, date</summary>
+      <div class="grid">
+        <label>Author(s) <small>comma separated</small>
+          <input id="authors" type="text" list="authorlist" placeholder="e.g. Homer, Virgil">
+          <datalist id="authorlist"></datalist>
+        </label>
+        <label>Work(s) <small>title or CTS id</small>
+          <input id="works" type="text" placeholder="e.g. Iliad, tlg001">
+        </label>
+        <label>Date from <small>year, − for BC</small>
+          <input id="date_from" type="text" placeholder="-500 or 500 BC">
+        </label>
+        <label>Date to
+          <input id="date_to" type="text" placeholder="200 or AD 200">
+        </label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="undated" checked> Include texts without a known date</label>
+      </div>
+      <div id="collections" class="checks"></div>
+    </details>
+
+    <div class="grid small">
+      <label>Words of context
+        <input id="context" type="number" min="1" max="60" value="8">
+      </label>
+      <label>Sort by
+        <select id="sort">
+          <option value="corpus">Collection / author / work</option>
+          <option value="date">Date</option>
+          <option value="author">Author name</option>
+        </select>
+      </label>
+      <label>Per page
+        <select id="limit"><option>50</option><option selected>100</option><option>250</option><option>500</option></select>
+      </label>
+      <label class="inline"><input type="checkbox" id="translations" checked> Show translations</label>
+    </div>
+  </form>
+
+  <div id="status" class="status" aria-live="polite"></div>
+  <div id="expansions" class="expansions" hidden></div>
+  <div id="resultbar" class="resultbar" hidden>
+    <span id="count"></span>
+    <span class="grow"></span>
+    <button id="exp-xlsx" class="ghost">Export to Excel</button>
+    <button id="exp-csv" class="ghost">Export CSV</button>
+  </div>
+  <div id="facets" class="facets" hidden></div>
+  <div id="results"></div>
+  <div id="pager" class="pager" hidden></div>
+</section>
+
+<!-- ===================== SOURCES ===================== -->
+<section id="tab-sources" class="panel" hidden>
+  <h2>Texts</h2>
+  <p class="muted">Texts are stored on this computer, so searching works offline once they are downloaded. Downloads come from public GitHub repositories and are indexed here. Large collections take a while the first time.</p>
+  <div id="progress" class="progress" hidden>
+    <div class="ptitle"></div>
+    <div class="bar"><div class="fill"></div></div>
+    <div class="pmsg"></div>
+    <ul class="pwarn"></ul>
+  </div>
+  <div id="sourcelist"></div>
+
+  <h3>Lemma data (find every form of a word)</h3>
+  <div id="lemmabox" class="card"></div>
+
+  <h3>Add another GitHub repository</h3>
+  <div class="card">
+    <p class="muted">Any public repository that uses the CTS layout (a <code>data/</code> folder with TEI/EpiDoc XML), for example <code>OpenGreekAndLatin/csel-dev</code>.</p>
+    <div class="row">
+      <input id="gh-repo" type="text" placeholder="owner/repository">
+      <input id="gh-branch" type="text" placeholder="branch (default master)" style="max-width:12em">
+      <button id="gh-go" class="primary">Download &amp; index</button>
+    </div>
+  </div>
+
+  <h3>Add your own texts</h3>
+  <div class="card">
+    <p class="muted">Plain text (.txt), TEI/EpiDoc XML (.xml), PDF with selectable text (.pdf), or a .zip of these. <span id="pdfnote"></span></p>
+    <div class="grid">
+      <label>Collection name <input id="l-name" type="text" placeholder="My texts"></label>
+      <label>Language
+        <select id="l-lang"><option value="auto">Detect automatically</option><option value="grc">Greek</option><option value="lat">Latin</option></select>
+      </label>
+      <label>Author <input id="l-author" type="text" placeholder="e.g. Cicero"></label>
+      <label>Title <small>(for a single file)</small> <input id="l-title" type="text"></label>
+      <label>Split into passages
+        <select id="l-split"><option value="auto">Automatic</option><option value="paragraph">By paragraph</option><option value="line">By line</option></select>
+      </label>
+      <label>Date from / to <small>optional, − for BC</small>
+        <span class="pair"><input id="l-from" type="text"><input id="l-to" type="text"></span>
+      </label>
+    </div>
+    <div class="row">
+      <input id="l-files" type="file" multiple accept=".txt,.md,.xml,.tei,.pdf,.zip">
+      <button id="l-upload" class="primary">Upload &amp; index files</button>
+    </div>
+    <div class="row">
+      <input id="l-path" type="text" placeholder="…or the path of a folder or file already on this computer, e.g. C:\Texts\Latin or /home/me/First1KGreek">
+      <button id="l-import" class="primary">Index this folder</button>
+    </div>
+  </div>
+
+  <h3>Where the data is kept</h3>
+  <p class="muted" id="datadir"></p>
+  <p class="muted">Author dates come from a built-in list of conventional dates. To change or extend it, put a file called <code>authors.csv</code> in the folder above (one line per author: <code>aliases;Name;from year;to year</code>) and re-index the collection.</p>
+</section>
+
+<!-- ===================== HELP ===================== -->
+<section id="tab-help" class="panel" hidden>
+  <h2>How to search</h2>
+  <ul class="help">
+    <li><b>Typing Greek:</b> use the <i>α β γ</i> button for letters and accents, paste polytonic text, type plain Latin letters (<code>logos</code> finds λόγος), or use TLG Beta Code (<code>lo/gos</code>).</li>
+    <li><b>Accents are ignored</b> unless you tick the box. Capitals, final sigma (ς/σ) and iota subscripts never matter. In Latin, <i>u/v</i> and <i>i/j</i> are the same letter, so <code>vir</code> finds <i>uir</i>.</li>
+    <li><b>Wildcards:</b> <code>*</code> stands for any letters, <code>?</code> for one letter: <code>ἀρετ*</code>, <code>*ουσ</code>, <code>am?r</code>.</li>
+    <li><b>All forms of a word:</b> choose <i>All forms of the word (lemma)</i>. Install lemma data first (Sources tab). You can type the dictionary form or any inflected form; the forms that were searched are shown above the results.</li>
+    <li><b>Several words:</b> an exact phrase (words next to each other, also across line breaks), words near each other, all words in the same passage, or any of them.</li>
+    <li><b>Regular expressions</b> are matched against single words with accents removed and everything in lower case: <code>^ἀ.*ειδ</code>.</li>
+    <li><b>Citations:</b> every result shows the reference (for example <i>Iliad 1.1</i>, book.line), the CTS URN, and links to the passage in Scaife Viewer and to the word in Logeion (LSJ and other dictionaries).</li>
+    <li><b>Translations</b> are shown when an English translation of the same work is installed. It is the translation unit that starts at or before your passage, so a long unit can cover several lines.</li>
+    <li><b>Dates</b> are the conventional date of the author (not of the manuscript or edition) and are approximate.</li>
+  </ul>
+  <h2>Licences and citation</h2>
+  <p>Every Excel export contains a sheet <i>Sources &amp; licences</i> listing the collections used and the attribution their licences ask for. Please keep it when you publish results. The Perseus, First1KGreek and Universal Dependencies data are shared under Creative Commons licences (mostly CC BY-SA). Texts from TLG, the Loeb Classical Library and other licensed services cannot be included, but you can add your own legally obtained files (Sources tab).</p>
+</section>
+</main>
+
+<div id="modal" class="modal" hidden>
+  <div class="modalbox">
+    <div class="modalhead"><strong id="m-title"></strong><span class="grow"></span><button id="m-close" class="ghost">Close</button></div>
+    <div id="m-meta" class="muted"></div>
+    <div id="m-body"></div>
+    <div class="modalfoot"><button id="m-prev" class="ghost">◀ Earlier</button><span class="grow"></span><a id="m-scaife" target="_blank" rel="noopener">Open in Scaife</a><span class="grow"></span><button id="m-next" class="ghost">Later ▶</button></div>
+  </div>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

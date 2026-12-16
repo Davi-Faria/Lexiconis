@@ -96,6 +96,8 @@ pub struct Hit {
     pub license: String,
     pub source: String,
     pub scaife: String,
+    /// name of the site `scaife` points to (Scaife, I.Sicily, papyri.info)
+    pub link_label: String,
     pub logeion: String,
     pub translation: Option<TransHit>,
 }
@@ -813,6 +815,24 @@ fn right_context(c: &Corpus, doc: &Doc, pid: u32, text: &str, toks: &[Tok], e: u
     right
 }
 
+/// Link to the passage or document on the site that publishes it: (url, site name).
+pub fn external_link(urn: &str, reference: &str) -> (String, String) {
+    if urn.starts_with("urn:cts:") {
+        let u = if reference.is_empty() { format!("https://scaife.perseus.org/reader/{}/", urn) } else { format!("https://scaife.perseus.org/reader/{}:{}/", urn, reference) };
+        return (u, "Scaife".into());
+    }
+    if let Some(id) = urn.strip_prefix("ext:isicily:") {
+        return (format!("https://sicily.classics.ox.ac.uk/inscription/{}", id.split('#').next().unwrap_or(id)), "I.Sicily".into());
+    }
+    if let Some(h) = urn.strip_prefix("ext:ddbdp:") {
+        return (format!("https://papyri.info/ddbdp/{}", h.split('#').next().unwrap_or(h)), "papyri.info".into());
+    }
+    if let Some(t) = urn.strip_prefix("ext:dclp:") {
+        return (format!("https://papyri.info/dclp/{}", t.split('#').next().unwrap_or(t)), "papyri.info".into());
+    }
+    (String::new(), String::new())
+}
+
 pub fn build_hit(lib: &Library, rh: &RawHit, ctx: usize, with_trans: bool) -> Hit {
     let c = &lib.corpora[rh.c as usize];
     let p = &c.passages[rh.pid as usize];
@@ -839,15 +859,7 @@ pub fn build_hit(lib: &Library, rh: &RawHit, ctx: usize, with_trans: bool) -> Hi
     }
     let reference = c.pass_ref(rh.pid).to_string();
     let urn = if d.urn.starts_with("urn:") && !reference.is_empty() { format!("{}:{}", d.urn, reference) } else { String::new() };
-    let scaife = if d.urn.starts_with("urn:cts:") {
-        if reference.is_empty() {
-            format!("https://scaife.perseus.org/reader/{}/", d.urn)
-        } else {
-            format!("https://scaife.perseus.org/reader/{}:{}/", d.urn, reference)
-        }
-    } else {
-        String::new()
-    };
+    let (scaife, link_label) = external_link(&d.urn, &reference);
     let citation = if reference.is_empty() { format!("{}, {}", d.author, d.title) } else { format!("{}, {} {}", d.author, d.title, reference) };
     let translation = if with_trans {
         lib.translation_for(&d.work_urn, &reference).map(|t| TransHit { reference: t.reference, text: t.text, label: t.label, lang: t.lang })
@@ -880,6 +892,7 @@ pub fn build_hit(lib: &Library, rh: &RawHit, ctx: usize, with_trans: bool) -> Hi
         license: if d.license.is_empty() { c.license.clone() } else { d.license.clone() },
         source: c.name.clone(),
         scaife,
+        link_label,
         logeion: if word_clean.is_empty() { String::new() } else { format!("https://logeion.uchicago.edu/{}", pct_encode(&word_clean)) },
         word: word_clean,
         translation,

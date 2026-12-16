@@ -206,7 +206,7 @@ fn handle(app: &Arc<App>, req: &mut Request, port: u16) -> Resp {
                     "corpus": id,
                     "author": d.author, "title": d.title, "date": if d.has_date { d.date_label.clone() } else { String::new() },
                     "edition": d.edition, "license": d.license, "urn": d.urn, "lang": d.lang,
-                    "scaife": if d.urn.starts_with("urn:cts:") { format!("https://scaife.perseus.org/reader/{}:{}/", d.urn, center_ref) } else { String::new() },
+                    "scaife": crate::search::external_link(&d.urn, &center_ref).0, "link_label": crate::search::external_link(&d.urn, &center_ref).1,
                     "first": lo > d.p_start, "last": hi < d.p_end,
                     "prev_pid": lo.saturating_sub(radius * 2 + 1).max(d.p_start), "next_pid": (hi + radius).min(d.p_end - 1),
                     "passages": passages, "translations": trans,

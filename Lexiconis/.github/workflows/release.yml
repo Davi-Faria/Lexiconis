@@ -1,0 +1,90 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries for the desktop window
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev || true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked --release
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bin: glsearch.exe
+          - name: macos-apple-silicon
+            os: macos-latest
+            target: aarch64-apple-darwin
+            bin: glsearch
+          - name: macos-intel
+            os: macos-latest
+            target: x86_64-apple-darwin
+            bin: glsearch
+          - name: linux-x64
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            bin: glsearch
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries for the desktop window (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev || true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: Build
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p dist/glsearch-${{ matrix.name }}
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" dist/glsearch-${{ matrix.name }}/
+          cp README.md LICENSE DATA-LICENCES.md dist/glsearch-${{ matrix.name }}/
+          cd dist
+          if [ "${{ matrix.os }}" = "windows-latest" ]; then
+            7z a "glsearch-${{ matrix.name }}.zip" "glsearch-${{ matrix.name }}"
+          else
+            tar -czf "glsearch-${{ matrix.name }}.tar.gz" "glsearch-${{ matrix.name }}"
+          fi
+          rm -rf "glsearch-${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glsearch-${{ matrix.name }}
+          path: dist/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

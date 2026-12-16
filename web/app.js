@@ -215,7 +215,7 @@ function hitHtml(h) {
     <footer>
       <button class="ghost" data-read="${h.pid}" data-corpus="${esc(h.corpus_id)}">Read passage</button>
       <button class="ghost" data-copy="${esc(cite)}">Copy citation</button>
-      ${h.scaife ? `<a href="${esc(h.scaife)}" target="_blank" rel="noopener">Scaife</a>` : ""}
+      ${h.scaife ? `<a href="${esc(h.scaife)}" target="_blank" rel="noopener">${esc(h.link_label || "Link")}</a>` : ""}
       ${h.logeion ? `<a href="${esc(h.logeion)}" target="_blank" rel="noopener">Logeion</a>` : ""}
       ${h.edition ? `<span class="meta" title="${esc(h.edition)}">${esc(h.edition.slice(0, 70))}${h.edition.length > 70 ? "…" : ""}</span>` : ""}
     </footer></article>`;
@@ -279,7 +279,7 @@ async function openPassage(corpus, pid) {
     $("m-prev").onclick = () => openPassage(corpus, d.prev_pid);
     $("m-next").onclick = () => openPassage(corpus, d.next_pid);
     const sc = $("m-scaife");
-    sc.hidden = !d.scaife; sc.href = d.scaife || "#";
+    sc.hidden = !d.scaife; sc.href = d.scaife || "#"; sc.textContent = "Open in " + (d.link_label || "source");
     $("modal").hidden = false;
     const c = $("m-body").querySelector(".center");
     if (c) c.scrollIntoView({ block: "center" });

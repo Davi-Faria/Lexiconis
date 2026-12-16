@@ -10,6 +10,8 @@ builds a search index on your own computer. The texts keep their own licences. T
 | Perseus Greek Literature | https://github.com/PerseusDL/canonical-greekLit (Perseus Digital Library, Tufts University) | mostly CC BY-SA 4.0; some files CC BY-NC-SA: check each file's header |
 | Perseus Latin Literature | https://github.com/PerseusDL/canonical-latinLit (Perseus Digital Library, Tufts University) | mostly CC BY-SA 4.0; some files CC BY-NC-SA: check each file's header |
 | Patrologia Latina (optional, ~1.5 GB download) | https://github.com/OpenGreekAndLatin/patrologia_latina-dev (Open Greek and Latin, University of Leipzig; edition of Migne's *Patrologia Latina*) | CC BY-SA 4.0 (stated in each file's header) |
+| I.Sicily (optional) | https://github.com/ISicily/ISicily (Jonathan Prag and colleagues, University of Oxford; https://sicily.classics.ox.ac.uk) | CC BY 4.0 |
+| Papyri.info (optional) | https://github.com/papyri/idp.data: Duke Databank of Documentary Papyri (DDbDP), Heidelberg HGV metadata, Digital Corpus of Literary Papyri (DCLP), translations (https://papyri.info) | CC BY 3.0 (stated in each file's header) |
 | Lemma data | Universal Dependencies treebanks: UD_Ancient_Greek-Perseus, UD_Ancient_Greek-PROIEL, UD_Latin-Perseus, UD_Latin-PROIEL, UD_Latin-ITTB, UD_Latin-LLCT, UD_Latin-UDante (https://universaldependencies.org); and MorphGNT, https://github.com/morphgnt/sblgnt (lemmas of the Greek New Testament) | CC BY-SA / CC BY-NC-SA, depending on the treebank: see each repository |
 
 Please check the licence file of every repository before you republish anything derived from it.
