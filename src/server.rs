@@ -174,6 +174,14 @@ fn handle(app: &Arc<App>, req: &mut Request, port: u16) -> Resp {
             let v: Vec<String> = m.into_keys().collect();
             json_resp(200, &v)
         }
+        (Method::Get, "/api/morph") => {
+            let word = query_param(&url, "word").unwrap_or_default();
+            let lib = app.lib.read().unwrap();
+            match &lib.morph {
+                Some(m) => json_resp(200, &json!({ "installed": true, "entries": m.lookup(&word) })),
+                None => json_resp(200, &json!({ "installed": false, "entries": [] })),
+            }
+        }
         (Method::Get, "/api/passage") => {
             let id = query_param(&url, "corpus").unwrap_or_default();
             let pid: u32 = query_param(&url, "pid").and_then(|s| s.parse().ok()).unwrap_or(0);

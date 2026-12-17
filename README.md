@@ -49,7 +49,7 @@ from GitHub, indexed on your computer and stored in the data folder shown at the
 | Patrologia Latina (optional) | Migne's Latin Church Fathers and medieval authors, ~21 million words, OCR-based edition (expect errors) | **~1.5 GB download**, ~15 seconds to index, ~230 MB on disk |
 | I.Sicily (optional) | ~3,900 Greek and Latin inscriptions of ancient Sicily, with line numbers, dates and English translations | small download, ~3 seconds to index, ~4 MB on disk |
 | Papyri.info (optional) | ~60,000 documentary papyri (DDbDP, with titles and dates from the HGV) and ~2,300 literary papyri (DCLP), ~5 million words, ~7,700 translations | ~600 MB download, ~75 seconds to index, ~145 MB on disk |
-| Lemma data | Universal Dependencies treebanks and MorphGNT; enables *All forms of the word* | small, a few seconds |
+| Lemma data | Universal Dependencies treebanks, MorphGNT, LSJ and Lewis & Short; enables *All forms of the word* and the reader’s hover pop-up | larger download because of the dictionaries (size not yet measured) |
 
 All the text collections together need on the order of 2 GB of memory while the program runs (an
 estimate; they were measured separately). First Thousand Years of Greek is Greek only; Latin comes from
@@ -108,6 +108,10 @@ an author or work in the summary above the results.
   date (many Patrologia Latina authors, for example). To change or extend the table, create a file named
   `authors.csv` in the data folder with lines of the form `aliases;Display name;from year;to year`
   (aliases separated by `|`, negative years are BC; see `data/authors.csv`) and re-index the collection.
+* **Hover pop-up in the reader:** rest the pointer on a Greek or Latin word to see its dictionary
+  form, a short meaning and its grammar. Install (or *Update*) the lemma data first. The word is looked
+  up by itself, not in context, so an ambiguous form lists several analyses. The short meanings are
+  extracted automatically from the first senses of LSJ and Lewis & Short.
 * **Lemma search** relies on word forms found in the treebanks and MorphGNT (about 1.6 million words).
   Forms that never occur there are not found; use *Begins with* or wildcards to catch them. A few
   annotation errors remain in the treebanks.
