@@ -779,6 +779,7 @@ impl GuiApp {
     #[allow(deprecated)]
     fn reader_view(&mut self, ui: &mut egui::Ui) {
         let mut goto: Option<(String, u32)> = None;
+        let morph = self.app.lib.read().unwrap().morph.clone();
         let (mut close, mut full, mut size) = (false, self.reader_full, self.reader_size);
         if let Some(r) = self.reader.as_ref() {
             ui.horizontal_wrapped(|ui| {
@@ -805,7 +806,15 @@ impl GuiApp {
                             let fill = if *center { ui.visuals().selection.bg_fill.gamma_multiply(0.5) } else { Color32::TRANSPARENT };
                             egui::Frame::new().fill(fill).corner_radius(6).inner_margin(4).show(ui, |ui| {
                                 ui.label(RichText::new(reference).small().weak());
-                                ui.add(egui::Label::new(RichText::new(text.nfc().collect::<String>()).color(ui.visuals().strong_text_color()).font(FontId::new(size, classical()))).wrap());
+                                // one label per space-separated chunk, so that each word can be hovered
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.spacing_mut().item_spacing.x = size * 0.28;
+                                    let color = ui.visuals().strong_text_color();
+                                    for chunk in text.split_whitespace() {
+                                        let word = RichText::new(chunk).color(color).font(FontId::new(size, classical()));
+                                        ui.add(egui::Label::new(word)).on_hover_ui(|ui| morph_tip(ui, morph.as_deref(), chunk));
+                                    }
+                                });
                             });
                         }
                         for (rf, t, label) in &r.translations {
@@ -866,7 +875,7 @@ impl GuiApp {
                 ui.colored_label(Color32::from_rgb(200, 60, 60), m);
             }
             let mut items: Vec<_> = sources.clone();
-            items.push(("lemmas".into(), "Lemma data".into(), "Find every form of a word. Built from the Universal Dependencies treebanks and MorphGNT.".into(), "Open licences (see DATA-LICENCES.md)".into(), String::new(), "lemmas".into(), lemmas.clone().map(|l| format!("Installed · {}", l))));
+            items.push(("lemmas".into(), "Lemma data".into(), "Find every form of a word, and see grammar and meanings in the reader. Built from the Universal Dependencies treebanks, MorphGNT, LSJ and Lewis & Short.".into(), "Open licences (see DATA-LICENCES.md)".into(), String::new(), "lemmas".into(), lemmas.clone().map(|l| format!("Installed · {}", l))));
             items.retain(|x| self.store_filter == 0 || (self.store_filter == 1) == x.6.is_some());
             let n = ((ui.available_width() / 360.0) as usize).clamp(1, 4);
             for row in items.chunks(n) {
@@ -1001,6 +1010,32 @@ egui::Frame::group(ui.style()).fill(ui.visuals().faint_bg_color).corner_radius(1
                 self.l_name = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
             }
             self.tab = Tab::Sources;
+        }
+    }
+}
+
+/// The pop-up shown when the pointer rests on a word in the reader.
+fn morph_tip(ui: &mut egui::Ui, db: Option<&crate::morph::MorphDb>, chunk: &str) {
+    ui.set_max_width(380.0);
+    let Some(db) = db else {
+        ui.label("For grammar and meanings, install or update the lemma data (Store tab).");
+        return;
+    };
+    for t in crate::norm::tokenize(chunk) {
+        let word = &chunk[t.s as usize..t.e as usize];
+        let entries = db.lookup(word);
+        if entries.is_empty() {
+            ui.label(RichText::new(format!("{}: no information", word)).font(FontId::new(16.0, classical())).weak());
+        }
+        for e in entries {
+            let head: String = format!("{} {}", e.lemma, e.note).nfc().collect();
+            ui.label(RichText::new(head).font(FontId::new(19.0, classical())).strong());
+            if !e.gloss.is_empty() {
+                ui.label(RichText::new(e.gloss.nfc().collect::<String>()).font(FontId::new(15.0, classical())));
+            }
+            for a in &e.analyses {
+                ui.label(RichText::new(a).small());
+            }
         }
     }
 }

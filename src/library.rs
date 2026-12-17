@@ -3,6 +3,7 @@
 use crate::authors::AuthorDb;
 use crate::corpus::{Corpus, TransIndex};
 use crate::lemmas::LemmaDb;
+use crate::morph::MorphDb;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
@@ -16,6 +17,7 @@ pub struct TransOut {
 pub struct Library {
     pub corpora: Vec<Arc<Corpus>>,
     pub lemmas: Option<Arc<LemmaDb>>,
+    pub morph: Option<Arc<MorphDb>>,
     #[allow(dead_code)]
     pub authors: Arc<AuthorDb>,
     trans_cache: Mutex<HashMap<(usize, u32), Arc<TransIndex>>>,
@@ -24,7 +26,7 @@ pub struct Library {
 
 impl Library {
     pub fn new(authors: Arc<AuthorDb>) -> Library {
-        Library { corpora: Vec::new(), lemmas: None, authors, trans_cache: Mutex::new(HashMap::new()), work_trans: HashMap::new() }
+        Library { corpora: Vec::new(), lemmas: None, morph: None, authors, trans_cache: Mutex::new(HashMap::new()), work_trans: HashMap::new() }
     }
 
     /// Call after corpora were added or removed.

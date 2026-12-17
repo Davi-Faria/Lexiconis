@@ -3,6 +3,7 @@
 use crate::authors::AuthorDb;
 use crate::corpus::Corpus;
 use crate::lemmas::LemmaDb;
+use crate::morph::MorphDb;
 use crate::library::Library;
 use crate::sources::{self, Progress, SOURCES};
 use crate::textimport::{slug, LocalDefaults};
@@ -108,8 +109,10 @@ impl App {
             }
         }
         let lemmas = LemmaDb::load(&self.data_dir.join("lemmas.bin")).ok().map(Arc::new);
+        let morph = MorphDb::load(&self.data_dir.join("morph.bin")).ok().map(Arc::new);
         {
             let mut lib = self.lib.write().unwrap();
+            lib.morph = morph;
             lib.corpora = loaded;
             lib.lemmas = lemmas;
             lib.refresh();
@@ -143,7 +146,14 @@ impl App {
         self.lib.write().unwrap().lemmas = Some(Arc::new(db));
     }
 
+    pub fn load_morph(&self) {
+        let db = MorphDb::load(&self.data_dir.join("morph.bin")).ok().map(Arc::new);
+        self.lib.write().unwrap().morph = db;
+    }
+
     pub fn remove_lemmas(&self) {
+        let _ = std::fs::remove_file(self.data_dir.join("morph.bin"));
+        self.lib.write().unwrap().morph = None;
         let _ = std::fs::remove_file(self.data_dir.join("lemmas.bin"));
         self.lib.write().unwrap().lemmas = None;
     }
@@ -236,6 +246,7 @@ impl App {
         self.spawn_job("Installing lemma data", move |app| {
             let db = sources::install_lemmas(&app.data_dir, &app.progress)?;
             app.set_lemmas(db);
+            app.load_morph();
             Ok(())
         })
     }

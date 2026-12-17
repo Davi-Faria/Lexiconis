@@ -11,6 +11,7 @@ mod export;
 #[cfg(feature = "gui")]
 mod gui;
 mod lemmas;
+mod morph;
 mod library;
 mod norm;
 mod search;
