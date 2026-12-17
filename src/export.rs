@@ -108,7 +108,7 @@ pub fn to_xlsx(hits: &[Hit], q: &Query, sources: &[(String, String, String)]) ->
         ("Date filter", format!("{} to {}", q.date_from.map(|y| y.to_string()).unwrap_or("-".into()), q.date_to.map(|y| y.to_string()).unwrap_or("-".into()))),
         ("Results exported", hits.len().to_string()),
         ("Generated", now_string()),
-        ("Tool", "Greek & Latin Search (glsearch)".into()),
+        ("Tool", "Lexiconis (glsearch)".into()),
     ];
     info.push(("Note", "Dates are conventional approximations for the author; check them before citing. Translation passages are the nearest aligned unit of the installed translation.".into()));
     ws2.set_column_width(0, 24).map_err(e)?;
