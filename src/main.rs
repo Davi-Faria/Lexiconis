@@ -1,4 +1,4 @@
-//! Greek & Latin Search: an offline search tool for Greek and Latin primary sources.
+//! Lexiconis: an offline search tool for Greek and Latin primary sources.
 
 // On Windows the desktop window should not open a console window behind it.
 #![cfg_attr(all(windows, feature = "gui", not(debug_assertions)), windows_subsystem = "windows")]
@@ -22,7 +22,7 @@ mod textimport;
 use app::{default_data_dir, App};
 use std::path::PathBuf;
 
-const HELP: &str = "Greek & Latin Search
+const HELP: &str = "Lexiconis
 
 USAGE
   glsearch                       open the program window

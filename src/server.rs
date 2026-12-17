@@ -364,7 +364,7 @@ pub fn serve(app: Arc<App>, preferred_port: u16, open_browser: bool) -> Result<(
         }
     };
     let url = format!("http://127.0.0.1:{}/", port);
-    println!("Greek & Latin Search is running at {}", url);
+    println!("Lexiconis is running at {}", url);
     println!("Data folder: {}", app.data_dir.display());
     println!("Keep this window open while you use the program. Close it (or press Ctrl+C) to quit.");
     {
