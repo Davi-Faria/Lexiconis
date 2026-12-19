@@ -113,3 +113,9 @@ button:disabled { opacity: .5; cursor: default; }
 #tip[hidden] { display: none; }
 #tip .tentry + .tentry { border-top: 1px solid var(--line); margin-top: .5rem; padding-top: .5rem; }
 #tip .ana { color: var(--muted); font: .8rem var(--ui); }
+
+.srcinfo { font-size: .85rem; color: var(--muted); margin: .4rem 0; }
+.srcinfo summary { cursor: pointer; }
+.srcinfo h4 { margin: .5rem 0 .1rem; font-size: .8rem; font-weight: 600; }
+.srcinfo ul { margin: .1rem 0 .3rem 1.1rem; padding: 0; }
+.srcinfo p { margin: .2rem 0; }

@@ -203,6 +203,19 @@ function renderResults(r, q) {
 }
 function flash(btn, t) { const o = btn.textContent; btn.textContent = t; setTimeout(() => (btn.textContent = o), 1200); }
 
+// "Source and editions": the edition the digital text was made from (with scan links) and other editions to consult
+function srcHtml(h) {
+  if (!h.source_edition && !h.consult) return "";
+  const lines = (t) => (t || "").split("\n").filter((l) => l.trim());
+  const link = (l) => esc(l).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">link</a>');
+  const list = (t) => "<ul>" + lines(t).map((l) => `<li>${link(l)}</li>`).join("") + "</ul>";
+  const scans = lines(h.source_scan).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">Source link ${i + 1}</a>`).join(" ");
+  return `<details class="srcinfo"><summary>Source and editions</summary>
+    ${h.source_edition ? `<h4>Digital text made from</h4>${list(h.source_edition)}${scans ? `<p>${scans}</p>` : ""}` : ""}
+    ${h.consult ? `<h4>Editions to consult</h4>${list(h.consult)}` : ""}
+  </details>`;
+}
+
 function hitHtml(h) {
   const trans = h.translation
     ? `<div class="trans"><span class="tl">Translation, ${esc(h.translation.reference)}${h.translation.label ? " · " + esc(h.translation.label.slice(0, 140)) : ""}</span>${esc(h.translation.text)}</div>` : "";
@@ -212,6 +225,7 @@ function hitHtml(h) {
     <header><span class="cit">${esc(h.citation)}</span><span class="badge">${esc(h.lang)}</span><span class="meta">${meta}</span></header>
     <p class="ctx lang-${esc(h.lang)}" lang="${h.lang === "grc" ? "grc" : "la"}">${ctxHtml(h)}</p>
     ${trans}
+    ${srcHtml(h)}
     <footer>
       <button class="ghost" data-read="${h.pid}" data-corpus="${esc(h.corpus_id)}">Read passage</button>
       <button class="ghost" data-copy="${esc(cite)}">Copy citation</button>

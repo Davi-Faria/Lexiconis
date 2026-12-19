@@ -1,16 +1,19 @@
-//! Greek & Latin Search: an offline search tool for Greek and Latin primary sources.
+//! Lexiconis: an offline search tool for Greek and Latin primary sources.
 
 // On Windows the desktop window should not open a console window behind it.
 #![cfg_attr(all(windows, feature = "gui", not(debug_assertions)), windows_subsystem = "windows")]
 
 mod app;
 mod authors;
+mod biblio;
 mod corpus;
 mod cts;
+mod editions;
 mod export;
 #[cfg(feature = "gui")]
 mod gui;
 mod lemmas;
+mod morph;
 mod library;
 mod norm;
 mod search;
@@ -22,7 +25,7 @@ mod textimport;
 use app::{default_data_dir, App};
 use std::path::PathBuf;
 
-const HELP: &str = "Greek & Latin Search
+const HELP: &str = "Lexiconis
 
 USAGE
   glsearch                       open the program window
@@ -165,12 +168,12 @@ fn main() {
             // list every installed text as tab-separated values
             app.load_all();
             let lib = app.lib.read().unwrap();
-            println!("collection\turn\tauthor\ttitle\tlang\ttranslation\tdate\twords\tfirst_ref\tlast_ref");
+            println!("collection\turn\tauthor\ttitle\tlang\ttranslation\tdate\twords\tfirst_ref\tlast_ref\tsource_edition\tsource_link\tfile_lists_editions");
             for c in &lib.corpora {
                 for d in &c.docs {
                     let (a, b) = (d.p_start, d.p_end);
                     let (fr, lr) = if b > a { (c.pass_ref(a), c.pass_ref(b - 1)) } else { ("", "") };
-                    println!("{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", c.id, d.urn, d.author, d.title, d.lang, d.is_translation, if d.has_date { d.date_label.as_str() } else { "" }, d.words, fr, lr);
+                    println!("{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", c.id, d.urn, d.author, d.title, d.lang, d.is_translation, if d.has_date { d.date_label.as_str() } else { "" }, d.words, fr, lr, d.source_desc.replace('\n', " | "), d.source_link.replace('\n', " | "), d.editions_doc.replace('\n', " | "));
                 }
             }
             0

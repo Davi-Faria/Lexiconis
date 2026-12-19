@@ -1,0 +1,105 @@
+# Standard modern critical editions of the most studied works: shown in the "Editions to consult" column
+# of the Excel export (and in the reader), before the Perseus Catalog entries.
+#
+# Format:  keys;edition      keys are CTS ids separated by |   (tlg0012.tlg001 = one work, tlg0031 = every work of a group)
+# The text after the first ; is shown as written. Lines starting with # are comments.
+#
+# These entries were checked in December 2026 against publisher and library records, reviews and the
+# IOSCS list of Septuagint critical editions. The list is deliberately short: it covers major works only, and
+# only editions that could be confirmed. It is NOT complete; add your own in a file called editions.csv in
+# the data folder (same format; your lines are listed first).
+#
+# ---- Greek epic and poetry ----
+tlg0012.tlg001;M. L. West, Homeri Ilias, 2 vols., Stuttgart and Leipzig: Teubner, 1998–2000 (Bibliotheca Teubneriana)
+tlg0012.tlg002;M. L. West, Homerus: Odyssea, Berlin and Boston: De Gruyter, 2017 (Bibliotheca Teubneriana)
+tlg0012.tlg002;P. von der Mühll, Homeri Odyssea, Basel: Helbing & Lichtenhahn, 1962
+tlg0020.tlg001|tlg0020.tlg002|tlg0020.tlg003;F. Solmsen (R. Merkelbach and M. L. West, fragmenta selecta), Hesiodi Theogonia, Opera et dies, Scutum, 3rd ed., Oxford: Clarendon Press, 1990 (Oxford Classical Texts)
+tlg0020.tlg001;M. L. West, Hesiod: Theogony (edition with introduction and commentary), Oxford: Clarendon Press, 1966
+tlg0033;B. Snell and H. Maehler, Pindari carmina cum fragmentis, 2 vols., 8th ed., Leipzig: Teubner, 1987–1989 (Bibliotheca Teubneriana)
+tlg0001.tlg001;H. Fränkel, Apollonii Rhodii Argonautica, Oxford: Clarendon Press, 1961 (Oxford Classical Texts)
+tlg0005.tlg001;A. S. F. Gow, Theocritus, 2nd ed., 2 vols., Cambridge: Cambridge University Press, 1952 (text, translation and commentary)
+tlg0005.tlg001;A. S. F. Gow, Bucolici Graeci, Oxford: Clarendon Press, 1952 (Oxford Classical Texts)
+# ---- Greek drama ----
+tlg0085.tlg001|tlg0085.tlg002|tlg0085.tlg003|tlg0085.tlg004|tlg0085.tlg005|tlg0085.tlg006|tlg0085.tlg007;M. L. West, Aeschyli tragoediae cum incerti poetae Prometheo, Stuttgart: Teubner, 1990 (a 1998 printing is also cited) (Bibliotheca Teubneriana)
+tlg0011.tlg001|tlg0011.tlg002|tlg0011.tlg003|tlg0011.tlg004|tlg0011.tlg005|tlg0011.tlg006|tlg0011.tlg007;H. Lloyd-Jones and N. G. Wilson, Sophoclis Fabulae, Oxford: Clarendon Press, 1990 (Oxford Classical Texts)
+tlg0006.tlg001|tlg0006.tlg002|tlg0006.tlg003|tlg0006.tlg004|tlg0006.tlg005|tlg0006.tlg006|tlg0006.tlg007|tlg0006.tlg008|tlg0006.tlg009|tlg0006.tlg010|tlg0006.tlg011|tlg0006.tlg012|tlg0006.tlg013|tlg0006.tlg014|tlg0006.tlg015|tlg0006.tlg016|tlg0006.tlg017|tlg0006.tlg018|tlg0006.tlg019;J. Diggle, Euripidis Fabulae, 3 vols., Oxford: Clarendon Press, 1981–1994 (Oxford Classical Texts)
+tlg0019.tlg001|tlg0019.tlg002|tlg0019.tlg003|tlg0019.tlg004|tlg0019.tlg005|tlg0019.tlg006|tlg0019.tlg007|tlg0019.tlg008|tlg0019.tlg009|tlg0019.tlg010|tlg0019.tlg011;N. G. Wilson, Aristophanis Fabulae, 2 vols., Oxford: Oxford University Press, 2007 (Oxford Classical Texts)
+# ---- Greek history and oratory ----
+tlg0016.tlg001;N. G. Wilson, Herodoti Historiae, 2 vols., Oxford: Oxford University Press, 2015 (Oxford Classical Texts)
+tlg0016.tlg001;H. B. Rosén, Herodoti Historiae, 2 vols., Leipzig and Stuttgart: Teubner, 1987–1997 (Bibliotheca Teubneriana)
+tlg0003.tlg001;H. S. Jones, rev. J. E. Powell, Thucydidis Historiae, 2 vols., 2nd ed., Oxford: Clarendon Press, 1955–1956 (Oxford Classical Texts; first ed. 1942)
+tlg0032;E. C. Marchant, Xenophontis Opera omnia, multi-volume, Oxford: Clarendon Press (Oxford Classical Texts)
+tlg0014;M. R. Dilts, Demosthenis Orationes, 4 vols., Oxford: Oxford University Press, 2002–2009 (Oxford Classical Texts)
+# ---- Plato and Aristotle (group entry = fallback for dialogues without a newer edition) ----
+tlg0059.tlg001|tlg0059.tlg002|tlg0059.tlg003|tlg0059.tlg004|tlg0059.tlg005|tlg0059.tlg006|tlg0059.tlg007|tlg0059.tlg008;E. A. Duke, W. F. Hicken, W. S. M. Nicoll, D. B. Robinson and J. C. G. Strachan, Platonis Opera, vol. 1 (tetralogiae I–II), Oxford: Clarendon Press, 1995 (Oxford Classical Texts)
+tlg0059.tlg030;S. R. Slings, Platonis Respublica, Oxford: Clarendon Press, 2003 (Oxford Classical Texts)
+tlg0059;J. Burnet, Platonis Opera, 5 vols., Oxford: Clarendon Press, 1900–1907 (Oxford Classical Texts; replaced for tetralogies I–II by Duke et al. 1995 and for the Republic by Slings 2003)
+tlg0086.tlg010;I. Bywater, Aristotelis Ethica Nicomachea, Oxford: Clarendon Press, 1894 (Oxford Classical Texts)
+tlg0086.tlg009;R. R. Walzer and J. M. Mingay, Aristotelis Ethica Eudemia, Oxford: Clarendon Press, 1991 (Oxford Classical Texts)
+tlg0086.tlg022;F. Susemihl, Aristotelis quae feruntur Magna moralia, Leipzig: Teubner, 1883
+tlg0086.tlg035;W. D. Ross, Aristotelis Politica, Oxford: Clarendon Press, 1957 (Oxford Classical Texts)
+tlg0086.tlg025;W. Jaeger, Aristotelis Metaphysica, Oxford: Clarendon Press, 1957 (Oxford Classical Texts)
+tlg0086.tlg025;W. D. Ross, Aristotle's Metaphysics (revised text with introduction and commentary), Oxford: Clarendon Press, 1924
+tlg0086.tlg034;R. Kassel, Aristotelis De arte poetica liber, Oxford: Clarendon Press, 1965 (Oxford Classical Texts)
+tlg0086.tlg038;W. D. Ross, Aristotelis Ars rhetorica, Oxford: Clarendon Press, 1959 (Oxford Classical Texts)
+tlg0086.tlg038;R. Kassel, Aristotelis Ars rhetorica, Berlin and New York: De Gruyter, 1976
+tlg0086.tlg031;W. D. Ross, Aristotelis Physica, Oxford: Clarendon Press, 1950 (Oxford Classical Texts)
+tlg0086.tlg002;W. D. Ross, Aristotelis De anima, Oxford: Clarendon Press, 1956 (Oxford Classical Texts)
+tlg0086.tlg001;W. D. Ross, Aristotelis Analytica priora et posteriora, Oxford: Clarendon Press, 1964 (Oxford Classical Texts)
+tlg0086.tlg040|tlg0086.tlg044;W. D. Ross, Aristotelis Topica et Sophistici elenchi, Oxford: Clarendon Press, 1958 (Oxford Classical Texts)
+tlg0086.tlg006|tlg0086.tlg017;L. Minio-Paluello, Aristotelis Categoriae et Liber de interpretatione, Oxford: Clarendon Press, 1949 (Oxford Classical Texts)
+tlg2000;P. Henry and H.-R. Schwyzer, Plotini Opera, Oxford: Clarendon Press, 1964– (Oxford Classical Texts)
+# ---- New Testament ----
+tlg0031;Nestle–Aland, Novum Testamentum Graece, 28th ed., Stuttgart: Deutsche Bibelgesellschaft, 2012
+tlg0031;The 29th edition of Nestle–Aland (NA29), whose text is identical to that of the UBS Greek New Testament, 6th ed., was announced for 2027 and was not yet published in December 2026
+# ---- Septuagint: the Göttingen critical edition, book by book (after the IOSCS list of recommended critical editions) ----
+tlg0527.tlg001;J. W. Wevers, Genesis, Göttingen: Vandenhoeck & Ruprecht, 1974 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg002;J. W. Wevers (with U. Quast), Exodus, Göttingen: Vandenhoeck & Ruprecht, 1991 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg003;J. W. Wevers (with U. Quast), Leviticus, Göttingen: Vandenhoeck & Ruprecht, 1986 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg004;J. W. Wevers (with U. Quast), Numeri, Göttingen: Vandenhoeck & Ruprecht, 1982 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg005;J. W. Wevers (with U. Quast), Deuteronomium, Göttingen: Vandenhoeck & Ruprecht, 1977 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg010;U. Quast, Ruth, Göttingen: Vandenhoeck & Ruprecht, 2006, 2nd ed. 2009 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg016;R. Hanhart, Paralipomenon II (2 Chronicles), Göttingen: Vandenhoeck & Ruprecht, 2014 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg017;R. Hanhart, Esdrae liber I, Göttingen: Vandenhoeck & Ruprecht, 1974 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg018;R. Hanhart, Esdrae liber II (Ezra–Nehemiah), Göttingen: Vandenhoeck & Ruprecht, 1990 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg019;R. Hanhart, Esther, Göttingen: Vandenhoeck & Ruprecht, 1966 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg020;R. Hanhart, Iudith, Göttingen: Vandenhoeck & Ruprecht, 1979 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg021;R. Hanhart, Tobit, Göttingen: Vandenhoeck & Ruprecht, 1983 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg023;W. Kappler, Maccabaeorum liber I, Göttingen: Vandenhoeck & Ruprecht, 1936, 2nd ed. 1967 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg024;W. Kappler and R. Hanhart, Maccabaeorum liber II, Göttingen: Vandenhoeck & Ruprecht, 1959, 2nd ed. 1976 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg025;R. Hanhart, Maccabaeorum liber III, Göttingen: Vandenhoeck & Ruprecht, 1960, 2nd ed. 1980 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg027|tlg0527.tlg028;A. Rahlfs, Psalmi cum Odis, Göttingen: Vandenhoeck & Ruprecht, 1931, 3rd ed. 1979 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg030;P. Gentry, Ecclesiastes (Qoheleth), Göttingen: Vandenhoeck & Ruprecht, 2019 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg032;J. Ziegler, Iob, Göttingen: Vandenhoeck & Ruprecht, 1982 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg033;J. Ziegler, Sapientia Salomonis, Göttingen: Vandenhoeck & Ruprecht, 1962, 2nd ed. 1980 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg034;J. Ziegler, Sapientia Iesu Filii Sirach, Göttingen: Vandenhoeck & Ruprecht, 1965, 2nd ed. 1980 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg035;F. Albrecht, Psalmi Salomonis, Göttingen: Vandenhoeck & Ruprecht, 2018 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg036|tlg0527.tlg037|tlg0527.tlg038|tlg0527.tlg039|tlg0527.tlg040|tlg0527.tlg041|tlg0527.tlg042|tlg0527.tlg043|tlg0527.tlg044|tlg0527.tlg045|tlg0527.tlg046|tlg0527.tlg047;J. Ziegler, Duodecim prophetae (the Twelve Minor Prophets), Göttingen: Vandenhoeck & Ruprecht, 1943, 2nd ed. 1967 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg048;J. Ziegler, Isaias, Göttingen: Vandenhoeck & Ruprecht, 1939, 2nd ed. 1967 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg049|tlg0527.tlg050|tlg0527.tlg051|tlg0527.tlg052;J. Ziegler, Ieremias, Baruch, Threni, Epistula Ieremiae, Göttingen: Vandenhoeck & Ruprecht, 1957, 2nd ed. 1976 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg053;J. Ziegler (suppl. D. Fraenkel), Ezechiel, Göttingen: Vandenhoeck & Ruprecht, 1952, 2nd ed. 1978 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg054|tlg0527.tlg055|tlg0527.tlg056|tlg0527.tlg057|tlg0527.tlg058|tlg0527.tlg059;J. Ziegler (rev. O. Munnich), Susanna, Daniel, Bel et Draco, Göttingen: Vandenhoeck & Ruprecht, 1954, 2nd ed. 1999 (Septuaginta: Vetus Testamentum Graecum, Göttingen edition)
+tlg0527.tlg006;M. L. Margolis, The Book of Joshua in Greek, Parts I–IV, Paris, 1931–1938; Part V, Philadelphia, 1992 (extensive apparatus; no Göttingen volume exists)
+tlg0527.tlg011|tlg0527.tlg012|tlg0527.tlg013|tlg0527.tlg014|tlg0527.tlg015|tlg0527.tlg016;N. Fernández Marcos and J. R. Busto Saiz, El texto antioqueno de la Biblia griega, vols. I–III (1–2 Samuel, 1–2 Kings, 1–2 Chronicles), Madrid: CSIC, 1989–1996 (Antiochene text; whether it is the Old Greek in the kaige sections is disputed)
+tlg0527;A. Rahlfs, rev. R. Hanhart, Septuaginta id est Vetus Testamentum Graece iuxta LXX interpretes, editio altera, Stuttgart: Deutsche Bibelgesellschaft, 2006 (the one-volume edition; where a Göttingen volume exists it is the fuller critical edition)
+# ---- Latin poetry ----
+phi0690.phi003;G. B. Conte, P. Vergilius Maro: Aeneis, editio altera, Berlin and Boston: De Gruyter, 2019 (Bibliotheca Teubneriana)
+phi0690.phi001|phi0690.phi002|phi0690.phi003;R. A. B. Mynors, P. Vergili Maronis Opera, Oxford: Clarendon Press, 1969 (Oxford Classical Texts)
+phi0893;D. R. Shackleton Bailey, Q. Horati Flacci Opera, 4th ed., Stuttgart/Munich: Teubner, 2001 (reissued by De Gruyter, 2008) (Bibliotheca Teubneriana)
+phi0959.phi006;R. J. Tarrant, P. Ovidi Nasonis Metamorphoses, Oxford: Oxford University Press, 2004 (Oxford Classical Texts)
+phi0959.phi006;W. S. Anderson, P. Ovidii Nasonis Metamorphoses, Leipzig: Teubner, 1985 (Bibliotheca Teubneriana)
+phi0550.phi001;M. Deufert, T. Lucretius Carus: De rerum natura, Berlin and Boston: De Gruyter, 2019 (Bibliotheca Teubneriana)
+phi0550.phi001;C. Bailey, T. Lucreti Cari De rerum natura libri sex, Oxford: Clarendon Press (Oxford Classical Texts; revised 1922)
+phi0472.phi001;R. A. B. Mynors, C. Valerii Catulli Carmina, Oxford: Clarendon Press, 1958 (Oxford Classical Texts)
+phi0917.phi001;D. R. Shackleton Bailey, M. Annaei Lucani De bello civili libri X, Stuttgart: Teubner, 1988 (a 1997 printing is also cited) (Bibliotheca Teubneriana)
+phi1294.phi002;D. R. Shackleton Bailey, M. Valerii Martialis Epigrammata, Stuttgart: Teubner, 1990 (Bibliotheca Teubneriana)
+# ---- Latin prose ----
+phi0448.phi001;O. Seel, C. Iuli Caesaris Commentarii rerum gestarum, vol. 1: Bellum Gallicum, Leipzig: Teubner, 1961 (Bibliotheca Teubneriana)
+phi0448.phi002;C. Damon, C. Iuli Caesaris Commentariorum libri III De bello civili, Oxford: Oxford University Press, 2015 (Oxford Classical Texts; with a companion volume, Studies on the Text of Caesar's Bellum civile)
+phi1351.phi005;H. Heubner, P. Cornelii Taciti libri qui supersunt, vol. 1: Ab excessu divi Augusti, Stuttgart: Teubner, 1983 (Bibliotheca Teubneriana)
+phi1017.phi001|phi1017.phi002|phi1017.phi003|phi1017.phi004|phi1017.phi005|phi1017.phi006|phi1017.phi007|phi1017.phi008|phi1017.phi009|phi1017.phi010;O. Zwierlein, L. Annaei Senecae Tragoediae; incertorum auctorum Hercules [Oetaeus], Octavia, Oxford: Clarendon Press, 1986 (Oxford Classical Texts)
+phi1017.phi015;L. D. Reynolds, L. Annaei Senecae ad Lucilium Epistulae morales, 2 vols., Oxford: Clarendon Press, 1965 (Oxford Classical Texts)
+phi1318.phi001;R. A. B. Mynors, C. Plini Caecili Secundi Epistularum libri decem, Oxford: Clarendon Press, 1966 (Oxford Classical Texts)
+phi1348;R. A. Kaster, C. Suetoni Tranquilli Opera, vol. 1: De vita Caesarum libri VIII, Oxford: Oxford University Press, 2016 (Oxford Classical Texts)
+phi1348;M. Ihm, C. Suetoni Tranquilli Opera, vol. 1: De vita Caesarum libri VIII, Leipzig: Teubner, 1908 (Bibliotheca Teubneriana)
+phi0474.phi056;D. R. Shackleton Bailey, M. Tulli Ciceronis Epistulae ad familiares, Stuttgart: Teubner, 1988 (Bibliotheca Teubneriana)

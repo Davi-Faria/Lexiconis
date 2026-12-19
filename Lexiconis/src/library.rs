@@ -1,8 +1,10 @@
 //! The set of loaded corpora plus shared lookups (lemmas, authors, translation index cache).
 
 use crate::authors::AuthorDb;
-use crate::corpus::{Corpus, TransIndex};
+use crate::corpus::{Corpus, Doc, TransIndex};
+use crate::editions::EditionDb;
 use crate::lemmas::LemmaDb;
+use crate::morph::MorphDb;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
@@ -16,15 +18,17 @@ pub struct TransOut {
 pub struct Library {
     pub corpora: Vec<Arc<Corpus>>,
     pub lemmas: Option<Arc<LemmaDb>>,
+    pub morph: Option<Arc<MorphDb>>,
     #[allow(dead_code)]
     pub authors: Arc<AuthorDb>,
+    pub editions: Arc<EditionDb>,
     trans_cache: Mutex<HashMap<(usize, u32), Arc<TransIndex>>>,
     work_trans: HashMap<String, Vec<(usize, u32)>>,
 }
 
 impl Library {
-    pub fn new(authors: Arc<AuthorDb>) -> Library {
-        Library { corpora: Vec::new(), lemmas: None, authors, trans_cache: Mutex::new(HashMap::new()), work_trans: HashMap::new() }
+    pub fn new(authors: Arc<AuthorDb>, editions: Arc<EditionDb>) -> Library {
+        Library { corpora: Vec::new(), lemmas: None, morph: None, authors, editions, trans_cache: Mutex::new(HashMap::new()), work_trans: HashMap::new() }
     }
 
     /// Call after corpora were added or removed.
@@ -38,6 +42,14 @@ impl Library {
                 }
             }
         }
+    }
+
+    /// Editions to consult for a text: those its own file lists, then the built-in lists for the work.
+    /// One entry per line.
+    pub fn editions_to_consult(&self, d: &Doc) -> String {
+        let mut v: Vec<String> = d.editions_doc.split('\n').filter(|l| !l.trim().is_empty()).map(str::to_string).collect();
+        v.extend(self.editions.for_work(&d.work_urn));
+        v.join("\n")
     }
 
     pub fn corpus_index(&self, id: &str) -> Option<usize> {

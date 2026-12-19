@@ -203,6 +203,19 @@ function renderResults(r, q) {
 }
 function flash(btn, t) { const o = btn.textContent; btn.textContent = t; setTimeout(() => (btn.textContent = o), 1200); }
 
+// "Source and editions": the edition the digital text was made from (with scan links) and other editions to consult
+function srcHtml(h) {
+  if (!h.source_edition && !h.consult) return "";
+  const lines = (t) => (t || "").split("\n").filter((l) => l.trim());
+  const link = (l) => esc(l).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">link</a>');
+  const list = (t) => "<ul>" + lines(t).map((l) => `<li>${link(l)}</li>`).join("") + "</ul>";
+  const scans = lines(h.source_scan).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">Source link ${i + 1}</a>`).join(" ");
+  return `<details class="srcinfo"><summary>Source and editions</summary>
+    ${h.source_edition ? `<h4>Digital text made from</h4>${list(h.source_edition)}${scans ? `<p>${scans}</p>` : ""}` : ""}
+    ${h.consult ? `<h4>Editions to consult</h4>${list(h.consult)}` : ""}
+  </details>`;
+}
+
 function hitHtml(h) {
   const trans = h.translation
     ? `<div class="trans"><span class="tl">Translation, ${esc(h.translation.reference)}${h.translation.label ? " · " + esc(h.translation.label.slice(0, 140)) : ""}</span>${esc(h.translation.text)}</div>` : "";
@@ -212,6 +225,7 @@ function hitHtml(h) {
     <header><span class="cit">${esc(h.citation)}</span><span class="badge">${esc(h.lang)}</span><span class="meta">${meta}</span></header>
     <p class="ctx lang-${esc(h.lang)}" lang="${h.lang === "grc" ? "grc" : "la"}">${ctxHtml(h)}</p>
     ${trans}
+    ${srcHtml(h)}
     <footer>
       <button class="ghost" data-read="${h.pid}" data-corpus="${esc(h.corpus_id)}">Read passage</button>
       <button class="ghost" data-copy="${esc(cite)}">Copy citation</button>
@@ -266,14 +280,54 @@ $("exp-csv").addEventListener("click", () => exportResults("csv"));
 
 // ------------------------------------------------------------------ passage reader
 let modalState = { corpus: "", pid: 0 };
+
+// word by word pop-up with grammar and meaning
+const WORD_RE = /(\p{L}(?:[\p{L}\p{M}]|[\[\]<>()⟦⟧\u00AD\u200B](?=[\p{L}\p{M}]))*['’ʼ᾽᾿]?)/u;
+function wordSpans(text) {
+  // split() with a capturing group puts the words at the odd positions
+  return text.split(WORD_RE).map((s, i) => (i % 2 ? `<span class="w" tabindex="0">${esc(s)}</span>` : esc(s))).join("");
+}
+let tipWord = null, tipTimer = null;
+function hideTip() {
+  clearTimeout(tipTimer);
+  tipWord = null;
+  $("tip").hidden = true;
+}
+function placeTip(el) {
+  const tip = $("tip"), r = el.getBoundingClientRect();
+  tip.hidden = false;
+  tip.style.left = Math.max(8, Math.min(r.left, window.innerWidth - tip.offsetWidth - 8)) + "px";
+  const below = r.bottom + 6;
+  tip.style.top = (below + tip.offsetHeight > window.innerHeight ? Math.max(8, r.top - tip.offsetHeight - 6) : below) + "px";
+}
+function showTip(el) {
+  if (el === tipWord) return;
+  hideTip();
+  tipWord = el;
+  tipTimer = setTimeout(async () => {
+    let d;
+    try { d = await apiJson(`/api/morph?word=${encodeURIComponent(el.textContent)}`); } catch (e) { return; }
+    if (tipWord !== el) return; // the pointer has moved on
+    $("tip").innerHTML = !d.installed ? "For grammar and meanings, install or update the lemma data (Sources tab)."
+      : !d.entries.length ? "No information for this word."
+      : d.entries.map((e) => `<div class="tentry"><b>${esc(e.lemma)}</b> ${esc(e.note)}${e.gloss ? `<div class="gloss">${esc(e.gloss)}</div>` : ""}${e.analyses.map((a) => `<div class="ana">${esc(a)}</div>`).join("")}</div>`).join("");
+    placeTip(el);
+  }, 250);
+}
+for (const type of ["mouseover", "focusin", "click"]) {
+  $("m-body").addEventListener(type, (e) => (e.target.classList.contains("w") ? showTip(e.target) : hideTip()));
+}
+$("m-body").addEventListener("mouseleave", hideTip);
+$("m-body").addEventListener("scroll", hideTip);
 async function openPassage(corpus, pid) {
+  hideTip();
   modalState = { corpus, pid };
   try {
     const d = await apiJson(`/api/passage?corpus=${encodeURIComponent(corpus)}&pid=${pid}&radius=6`);
     $("m-title").textContent = `${d.author}, ${d.title}`;
     $("m-meta").textContent = [d.date, d.edition, d.urn].filter(Boolean).join("  ·  ");
     $("m-body").innerHTML = d.passages.map((p) =>
-      `<div class="pline${p.center ? " center" : ""}"><span class="ref">${esc(p.ref)}</span><span lang="${p.lang === "grc" ? "grc" : "la"}">${esc(p.text)}</span></div>`).join("") +
+      `<div class="pline${p.center ? " center" : ""}"><span class="ref">${esc(p.ref)}</span><span lang="${p.lang === "grc" ? "grc" : "la"}">${wordSpans(p.text)}</span></div>`).join("") +
       (d.translations.length ? '<div class="mtrans">' + d.translations.map((t) => `<p><span class="tl">Translation ${esc(t.ref)}${t.label ? " · " + esc(t.label.slice(0, 100)) : ""}</span><br>${esc(t.text)}</p>`).join("") + "</div>" : "");
     $("m-prev").disabled = !d.first; $("m-next").disabled = !d.last;
     $("m-prev").onclick = () => openPassage(corpus, d.prev_pid);
@@ -285,9 +339,9 @@ async function openPassage(corpus, pid) {
     if (c) c.scrollIntoView({ block: "center" });
   } catch (e) { setStatus(e.message, true); }
 }
-$("m-close").addEventListener("click", () => ($("modal").hidden = true));
-$("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").hidden = true; });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("modal").hidden = true; });
+$("m-close").addEventListener("click", () => { hideTip(); $("modal").hidden = true; });
+$("modal").addEventListener("click", (e) => { if (e.target === $("modal")) { hideTip(); $("modal").hidden = true; } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { hideTip(); $("modal").hidden = true; } });
 
 // ------------------------------------------------------------------ sources
 let status = null;
@@ -338,7 +392,7 @@ function renderSources() {
     refreshStatus();
   }));
   const lb = $("lemmabox");
-  lb.innerHTML = `<div class="cardhead"><div class="info"><div class="muted">Downloads the Universal Dependencies treebanks for Ancient Greek and Latin and MorphGNT (the Greek New Testament), about 1.6 million words in all (CC BY-SA / CC BY-NC-SA), and builds a word-form table from them. It makes the ‘All forms of the word’ search possible. Forms that never occur in the treebanks are not covered.</div>
+  lb.innerHTML = `<div class="cardhead"><div class="info"><div class="muted">Downloads the Universal Dependencies treebanks for Ancient Greek and Latin and MorphGNT (the Greek New Testament), about 1.6 million words in all (CC BY-SA / CC BY-NC-SA), plus the Perseus LSJ and Lewis & Short dictionaries (CC BY-SA). It makes the ‘All forms of the word’ search and the reader’s hover pop-up (grammar and meaning) possible. Forms that never occur in the treebanks are not covered.</div>
     <div>${status.lemmas ? '<span class="ok">Installed</span> · ' + esc(status.lemmas) : '<span class="muted">Not installed</span>'}</div></div>
     <div><button class="primary" id="lem-go" ${status.busy ? "disabled" : ""}>${status.lemmas ? "Update" : "Download"}</button> ${status.lemmas ? '<button class="danger" id="lem-rm">Remove</button>' : ""}</div></div>`;
   $("lem-go").addEventListener("click", () => startJob("/api/install-lemmas", {}));

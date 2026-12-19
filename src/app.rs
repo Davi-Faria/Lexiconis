@@ -1,6 +1,7 @@
 //! Shared application state used by both the web server and the command line.
 
 use crate::authors::AuthorDb;
+use crate::editions::EditionDb;
 use crate::corpus::Corpus;
 use crate::lemmas::LemmaDb;
 use crate::morph::MorphDb;
@@ -81,9 +82,11 @@ impl App {
         let _ = std::fs::create_dir_all(data_dir.join("corpora"));
         let user_csv = std::fs::read_to_string(data_dir.join("authors.csv")).ok();
         let authors = Arc::new(AuthorDb::load(user_csv.as_deref()));
+        let user_editions = std::fs::read_to_string(data_dir.join("editions.csv")).ok();
+        let editions = Arc::new(EditionDb::load(user_editions.as_deref()));
         Arc::new(App {
             data_dir,
-            lib: RwLock::new(Library::new(authors.clone())),
+            lib: RwLock::new(Library::new(authors.clone(), editions)),
             progress: Progress::default(),
             authors,
             busy: AtomicBool::new(false),

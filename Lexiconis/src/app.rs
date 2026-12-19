@@ -1,8 +1,10 @@
 //! Shared application state used by both the web server and the command line.
 
 use crate::authors::AuthorDb;
+use crate::editions::EditionDb;
 use crate::corpus::Corpus;
 use crate::lemmas::LemmaDb;
+use crate::morph::MorphDb;
 use crate::library::Library;
 use crate::sources::{self, Progress, SOURCES};
 use crate::textimport::{slug, LocalDefaults};
@@ -80,9 +82,11 @@ impl App {
         let _ = std::fs::create_dir_all(data_dir.join("corpora"));
         let user_csv = std::fs::read_to_string(data_dir.join("authors.csv")).ok();
         let authors = Arc::new(AuthorDb::load(user_csv.as_deref()));
+        let user_editions = std::fs::read_to_string(data_dir.join("editions.csv")).ok();
+        let editions = Arc::new(EditionDb::load(user_editions.as_deref()));
         Arc::new(App {
             data_dir,
-            lib: RwLock::new(Library::new(authors.clone())),
+            lib: RwLock::new(Library::new(authors.clone(), editions)),
             progress: Progress::default(),
             authors,
             busy: AtomicBool::new(false),
@@ -108,8 +112,10 @@ impl App {
             }
         }
         let lemmas = LemmaDb::load(&self.data_dir.join("lemmas.bin")).ok().map(Arc::new);
+        let morph = MorphDb::load(&self.data_dir.join("morph.bin")).ok().map(Arc::new);
         {
             let mut lib = self.lib.write().unwrap();
+            lib.morph = morph;
             lib.corpora = loaded;
             lib.lemmas = lemmas;
             lib.refresh();
@@ -143,7 +149,14 @@ impl App {
         self.lib.write().unwrap().lemmas = Some(Arc::new(db));
     }
 
+    pub fn load_morph(&self) {
+        let db = MorphDb::load(&self.data_dir.join("morph.bin")).ok().map(Arc::new);
+        self.lib.write().unwrap().morph = db;
+    }
+
     pub fn remove_lemmas(&self) {
+        let _ = std::fs::remove_file(self.data_dir.join("morph.bin"));
+        self.lib.write().unwrap().morph = None;
         let _ = std::fs::remove_file(self.data_dir.join("lemmas.bin"));
         self.lib.write().unwrap().lemmas = None;
     }
@@ -236,6 +249,7 @@ impl App {
         self.spawn_job("Installing lemma data", move |app| {
             let db = sources::install_lemmas(&app.data_dir, &app.progress)?;
             app.set_lemmas(db);
+            app.load_morph();
             Ok(())
         })
     }

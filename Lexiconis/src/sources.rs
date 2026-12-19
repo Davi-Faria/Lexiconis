@@ -1,9 +1,11 @@
 //! Downloadable text collections and the import pipeline that turns them into searchable corpora.
 
 use crate::authors::{date_label, period_for, AuthorDb};
+use crate::biblio;
 use crate::corpus::{build_corpus, Corpus, Doc, DocInput};
 use crate::cts::{lang_from_version, split_urn, CtsMeta, Edition};
 use crate::lemmas::{LemmaBuilder, LemmaDb};
+use crate::morph::MorphBuilder;
 use crate::norm::is_greek_text;
 use crate::tei::{parse_tei, parse_tei_opts, ParseOpts, ParsedTei, RawPass, L_GRC, L_LAT, L_OTH, L_UNSET};
 use crate::textimport::{from_pdf, from_text, LocalDefaults};
@@ -327,6 +329,9 @@ fn process_tei(name: &str, bytes: &[u8], ctx: &ImportCtx) -> Result<Option<DocIn
         .or_else(|| if t.editor.is_empty() { None } else { Some(t.editor.clone()) })
         .unwrap_or_default();
 
+    // the printed edition this digital text was made from (TEI <sourceDesc>)
+    let series_hint = if ctx.source_id == "patrologia-latina" { "Patrologia Latina" } else { "" };
+    let src = biblio::source_info_tei(bytes, series_hint);
     let mut doc = Doc {
         urn,
         work_urn,
@@ -339,6 +344,8 @@ fn process_tei(name: &str, bytes: &[u8], ctx: &ImportCtx) -> Result<Option<DocIn
         is_translation,
         license: t.license.clone(),
         source: ctx.source_id.to_string(),
+        source_desc: src.citation,
+        source_link: src.links,
         ..Default::default()
     };
     if let Some(a) = ctx.authors.lookup(&author_orig, &group) {
@@ -622,6 +629,16 @@ fn process_isicily(bytes: &[u8], source: &str) -> Vec<DocInput> {
         ..Default::default()
     };
     apply_dates(&mut doc, t.date_from, t.date_to);
+    // source: the I.Sicily digital edition and the object it records; the editions listed in the file
+    // (CIL, IG, older publications ...) are the ones to consult
+    let (object, editions) = biblio::isicily_info(bytes);
+    doc.source_desc = if object.is_empty() {
+        format!("{} (I.Sicily digital edition, University of Oxford)", id)
+    } else {
+        format!("{} (I.Sicily digital edition, University of Oxford). Object: {}", id, object)
+    };
+    doc.source_link = format!("https://sicily.classics.ox.ac.uk/inscription/{}", id);
+    doc.editions_doc = editions.join(biblio::SEP);
     let mut out = vec![DocInput { meta: doc, passages: std::mem::take(&mut t.passages) }];
     if !t.translation.is_empty() {
         out.push(inline_translation(&urn, &urn, &title, author, source, &t.translation, "eng", "English translation (I.Sicily)", "CC BY 4.0"));
@@ -663,6 +680,8 @@ struct HgvInfo {
     title: String,
     from: Option<i32>,
     to: Option<i32>,
+    /// other publications of the text listed by HGV
+    others: Vec<String>,
 }
 
 pub fn import_papyri_zip(zip_path: &Path, source_id: &str, prog: &Progress) -> Result<Vec<DocInput>, String> {
@@ -701,7 +720,7 @@ pub fn import_papyri_zip(zip_path: &Path, source_id: &str, prog: &Progress) -> R
             .map(|b| {
                 let t = parse_tei_opts(&b, false, EPIDOC).ok()?;
                 let id = idno(&t, "filename")?.to_string();
-                Some((id, HgvInfo { title: t.title.clone(), from: t.date_from, to: t.date_to }))
+                Some((id, HgvInfo { title: t.title.clone(), from: t.date_from, to: t.date_to, others: biblio::hgv_other_publications(&b) }))
             })
             .collect();
         for (id, info) in parsed.into_iter().flatten() {
@@ -752,6 +771,19 @@ pub fn import_papyri_zip(zip_path: &Path, source_id: &str, prog: &Progress) -> R
                     _ => (t.date_from, t.date_to),
                 };
                 apply_dates(&mut doc, f, to);
+                // source: the citation in the file's <head>; further citations and HGV's other publications
+                let pi = biblio::papyrus_info(&b);
+                let mut others = pi.others.clone();
+                if let Some(i) = info {
+                    for o in &i.others {
+                        if !others.contains(o) && *o != pi.source.citation {
+                            others.push(o.clone());
+                        }
+                    }
+                }
+                doc.source_desc = pi.source.citation;
+                doc.source_link = pi.source.links;
+                doc.editions_doc = others.join(biblio::SEP);
                 Some((DocInput { meta: doc, passages: std::mem::take(&mut t.passages) }, hgv_id, hybrid))
             })
             .collect();
@@ -802,6 +834,10 @@ pub fn import_papyri_zip(zip_path: &Path, source_id: &str, prog: &Progress) -> R
                     ..Default::default()
                 };
                 apply_dates(&mut doc, t.date_from, t.date_to);
+                let pi = biblio::papyrus_info(&b);
+                doc.source_desc = pi.source.citation;
+                doc.source_link = pi.source.links;
+                doc.editions_doc = pi.others.join(biblio::SEP);
                 Some(DocInput { meta: doc, passages: std::mem::take(&mut t.passages) })
             })
             .collect();
@@ -889,8 +925,40 @@ pub fn install_github_repo(repo: &str, branch: &str, authors: &AuthorDb, data_di
     Ok(c)
 }
 
+/// LSJ and Lewis & Short from the Perseus Digital Library (CC BY-SA), for the meanings in the reader.
+fn add_lexica(data_dir: &Path, prog: &Progress, m: &mut MorphBuilder) -> Result<(), String> {
+    let zip_path = data_dir.join("downloads").join("lexica.zip");
+    prog.set("downloading", 0, 0, "Downloading the dictionaries ...");
+    download(&github_zip_url("PerseusDL/lexica", "master"), &zip_path, prog, "PerseusDL/lexica")?;
+    let f = std::fs::File::open(&zip_path).map_err(|e| e.to_string())?;
+    let mut zip = zip::ZipArchive::new(std::io::BufReader::new(f)).map_err(|e| e.to_string())?;
+    let mut files = 0;
+    for k in 0..zip.len() {
+        if let Ok(mut e) = zip.by_index(k) {
+            let greek = e.name().contains("/grc/lsj/") && e.name().ends_with(".xml");
+            let latin = e.name().ends_with("/lat.ls.perseus-eng2.xml");
+            if greek || latin {
+                prog.set("processing", k as u64, 0, "Reading the dictionaries ...");
+                let mut s = String::new();
+                if e.read_to_string(&mut s).is_ok() {
+                    m.add_lexicon(&s, greek);
+                    files += 1;
+                } else {
+                    prog.warn(format!("Could not read {}", e.name()));
+                }
+            }
+        }
+    }
+    let _ = std::fs::remove_file(&zip_path);
+    if files == 0 {
+        return Err("no dictionary files found in the download".into());
+    }
+    Ok(())
+}
+
 pub fn install_lemmas(data_dir: &Path, prog: &Progress) -> Result<LemmaDb, String> {
     let mut b = LemmaBuilder::default();
+    let mut m = MorphBuilder::default();
     let mut used = Vec::new();
     for (i, repo) in LEMMA_REPOS.iter().enumerate() {
         let zip_path = data_dir.join("downloads").join(format!("lemma{}.zip", i));
@@ -907,8 +975,10 @@ pub fn install_lemmas(data_dir: &Path, prog: &Progress) -> Result<LemmaDb, Strin
                     if e.read_to_string(&mut s).is_ok() {
                         if is_morphgnt {
                             b.add_morphgnt(&s);
+                            m.add_morphgnt(&s);
                         } else {
                             b.add_conllu(&s);
+                            m.add_conllu(&s);
                         }
                     }
                 }
@@ -924,5 +994,10 @@ pub fn install_lemmas(data_dir: &Path, prog: &Progress) -> Result<LemmaDb, Strin
     }
     let db = b.finish(used);
     db.save(&data_dir.join("lemmas.bin"))?;
+    // a missing dictionary must not cost the user the lemma data and the grammar
+    if let Err(e) = add_lexica(data_dir, prog, &mut m) {
+        prog.warn(format!("Dictionary meanings were not installed: {}", e));
+    }
+    m.finish().save(&data_dir.join("morph.bin"))?;
     Ok(db)
 }

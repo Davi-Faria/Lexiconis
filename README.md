@@ -17,7 +17,9 @@ It has two interfaces that use the same search engine and the same texts:
   date, the words around the hit, an aligned English translation when one is installed, and links to
   the passage in Scaife Viewer and the word in Logeion (LSJ and other dictionaries).
 * **A passage reader** that shows the surrounding lines with the translation.
-* **Export to Excel (.xlsx) or CSV**, including a *Sources & licences* sheet.
+* **Export to Excel (.xlsx) or CSV**, including a *Sources & licences* sheet. Each row also names the **printed
+  edition the digital text was made from** (read from the file's own header, with a link to a scan where there
+  is one) and lists **editions to consult** for further research.
 * **Inscriptions and papyri:** Greek and Latin inscriptions of Sicily and the papyri.info corpora.
 * **Your own texts:** plain text, TEI/EpiDoc XML, PDFs with selectable text, or a zip of these. Drag a file or
   folder onto the window to import it.
@@ -103,6 +105,28 @@ an author or work in the summary above the results.
 * **Translations** are matched by work. For each hit the program shows the translation unit that starts at
   or before the passage (for Perseus translations that is often a "card" of several lines). It is an
   alignment aid, not a line-by-line parallel text.
+* **Source edition and editions to consult** (two extra groups of columns in the export, and a *Source and
+  editions* section under each result). *Source edition (file header)* is whatever the XML file says
+  about the book, manuscript or object it was made from: author, editor, place, publisher, year, volume,
+  series, and a link to a scan (Internet Archive, HathiTrust) when the file has one. For papyri.info files
+  it is the publication cited in the file (for example *P.Prag. 1 109 Vo (1988)*); for I.Sicily it is the
+  I.Sicily record and the object. This is the edition *behind the words you searched*, which is often an old
+  public-domain edition: check it against a modern critical edition before you cite it. Labels such as
+  *ed.* and *trans.* are copied from the file's markup, which is not always consistent (Loeb volumes are
+  sometimes tagged *ed.* and sometimes *trans.*).
+  *Editions to consult* combines three things, in this order: editions the file itself lists (the
+  publications recorded in each I.Sicily inscription, the other citations in a papyri.info file); a short
+  hand-checked list of standard modern critical editions (Oxford Classical Texts, Teubner, the Göttingen
+  Septuagint ...) for major works, `data/editions.csv`; and, tagged *[Perseus Catalog]*, up to six more
+  editions the Perseus Catalog records for the work, newest first (`data/editions_catalog.tsv`; their links
+  come from the catalogue and may be out of date). The lists are **incomplete**: the hand-checked list covers
+  only major works, and the catalogue is strongest for older, public-domain editions. An empty cell means
+  that nothing is recorded, not that no edition exists. To add your own, create a file named `editions.csv`
+  in the data folder with lines of the form `keys;edition text` (keys are CTS ids separated by `|`: a work
+  such as `tlg0012.tlg001`, or a whole group such as `tlg0031`); your lines are listed first and no
+  re-indexing is needed. This version stores the source edition in the index, so collections
+  indexed with an earlier version (and your own imported files) must be installed or added again once; the
+  program says "re-index it" for an old index.
 * **Dates** come from a built-in table of conventional author dates (`data/authors.csv`). They are
   approximate, pseudepigrapha are left undated on purpose, and authors that are not in the table have no
   date (many Patrologia Latina authors, for example). To change or extend the table, create a file named

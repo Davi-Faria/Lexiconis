@@ -1,4 +1,4 @@
-# Greek & Latin Search
+# Lexiconis
 
 An offline search tool for Greek and Latin primary sources, in the spirit of TLG / Perseus word search.
 One program for Windows, macOS and Linux, with no installer and nothing else to install. It downloads
@@ -17,7 +17,9 @@ It has two interfaces that use the same search engine and the same texts:
   date, the words around the hit, an aligned English translation when one is installed, and links to
   the passage in Scaife Viewer and the word in Logeion (LSJ and other dictionaries).
 * **A passage reader** that shows the surrounding lines with the translation.
-* **Export to Excel (.xlsx) or CSV**, including a *Sources & licences* sheet.
+* **Export to Excel (.xlsx) or CSV**, including a *Sources & licences* sheet. Each row also names the **printed
+  edition the digital text was made from** (read from the file's own header, with a link to a scan where there
+  is one) and lists **editions to consult** for further research.
 * **Inscriptions and papyri:** Greek and Latin inscriptions of Sicily and the papyri.info corpora.
 * **Your own texts:** plain text, TEI/EpiDoc XML, PDFs with selectable text, or a zip of these. Drag a file or
   folder onto the window to import it.
@@ -49,7 +51,7 @@ from GitHub, indexed on your computer and stored in the data folder shown at the
 | Patrologia Latina (optional) | Migne's Latin Church Fathers and medieval authors, ~21 million words, OCR-based edition (expect errors) | **~1.5 GB download**, ~15 seconds to index, ~230 MB on disk |
 | I.Sicily (optional) | ~3,900 Greek and Latin inscriptions of ancient Sicily, with line numbers, dates and English translations | small download, ~3 seconds to index, ~4 MB on disk |
 | Papyri.info (optional) | ~60,000 documentary papyri (DDbDP, with titles and dates from the HGV) and ~2,300 literary papyri (DCLP), ~5 million words, ~7,700 translations | ~600 MB download, ~75 seconds to index, ~145 MB on disk |
-| Lemma data | Universal Dependencies treebanks and MorphGNT; enables *All forms of the word* | small, a few seconds |
+| Lemma data | Universal Dependencies treebanks, MorphGNT, LSJ and Lewis & Short; enables *All forms of the word* and the reader’s hover pop-up | larger download because of the dictionaries (size not yet measured) |
 
 All the text collections together need on the order of 2 GB of memory while the program runs (an
 estimate; they were measured separately). First Thousand Years of Greek is Greek only; Latin comes from
@@ -103,11 +105,37 @@ an author or work in the summary above the results.
 * **Translations** are matched by work. For each hit the program shows the translation unit that starts at
   or before the passage (for Perseus translations that is often a "card" of several lines). It is an
   alignment aid, not a line-by-line parallel text.
+* **Source edition and editions to consult** (two extra groups of columns in the export, and a *Source and
+  editions* section under each result). *Source edition (file header)* is whatever the XML file says
+  about the book, manuscript or object it was made from: author, editor, place, publisher, year, volume,
+  series, and a link to a scan (Internet Archive, HathiTrust) when the file has one. For papyri.info files
+  it is the publication cited in the file (for example *P.Prag. 1 109 Vo (1988)*); for I.Sicily it is the
+  I.Sicily record and the object. This is the edition *behind the words you searched*, which is often an old
+  public-domain edition: check it against a modern critical edition before you cite it. Labels such as
+  *ed.* and *trans.* are copied from the file's markup, which is not always consistent (Loeb volumes are
+  sometimes tagged *ed.* and sometimes *trans.*).
+  *Editions to consult* combines three things, in this order: editions the file itself lists (the
+  publications recorded in each I.Sicily inscription, the other citations in a papyri.info file); a short
+  hand-checked list of standard modern critical editions (Oxford Classical Texts, Teubner, the Göttingen
+  Septuagint ...) for major works, `data/editions.csv`; and, tagged *[Perseus Catalog]*, up to six more
+  editions the Perseus Catalog records for the work, newest first (`data/editions_catalog.tsv`; their links
+  come from the catalogue and may be out of date). The lists are **incomplete**: the hand-checked list covers
+  only major works, and the catalogue is strongest for older, public-domain editions. An empty cell means
+  that nothing is recorded, not that no edition exists. To add your own, create a file named `editions.csv`
+  in the data folder with lines of the form `keys;edition text` (keys are CTS ids separated by `|`: a work
+  such as `tlg0012.tlg001`, or a whole group such as `tlg0031`); your lines are listed first and no
+  re-indexing is needed. This version stores the source edition in the index, so collections
+  indexed with an earlier version (and your own imported files) must be installed or added again once; the
+  program says "re-index it" for an old index.
 * **Dates** come from a built-in table of conventional author dates (`data/authors.csv`). They are
   approximate, pseudepigrapha are left undated on purpose, and authors that are not in the table have no
   date (many Patrologia Latina authors, for example). To change or extend the table, create a file named
   `authors.csv` in the data folder with lines of the form `aliases;Display name;from year;to year`
   (aliases separated by `|`, negative years are BC; see `data/authors.csv`) and re-index the collection.
+* **Hover pop-up in the reader:** rest the pointer on a Greek or Latin word to see its dictionary
+  form, a short meaning and its grammar. Install (or *Update*) the lemma data first. The word is looked
+  up by itself, not in context, so an ambiguous form lists several analyses. The short meanings are
+  extracted automatically from the first senses of LSJ and Lewis & Short.
 * **Lemma search** relies on word forms found in the treebanks and MorphGNT (about 1.6 million words).
   Forms that never occur there are not found; use *Begins with* or wildcards to catch them. A few
   annotation errors remain in the treebanks.

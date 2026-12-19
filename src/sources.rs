@@ -1,6 +1,7 @@
 //! Downloadable text collections and the import pipeline that turns them into searchable corpora.
 
 use crate::authors::{date_label, period_for, AuthorDb};
+use crate::biblio;
 use crate::corpus::{build_corpus, Corpus, Doc, DocInput};
 use crate::cts::{lang_from_version, split_urn, CtsMeta, Edition};
 use crate::lemmas::{LemmaBuilder, LemmaDb};
@@ -328,6 +329,9 @@ fn process_tei(name: &str, bytes: &[u8], ctx: &ImportCtx) -> Result<Option<DocIn
         .or_else(|| if t.editor.is_empty() { None } else { Some(t.editor.clone()) })
         .unwrap_or_default();
 
+    // the printed edition this digital text was made from (TEI <sourceDesc>)
+    let series_hint = if ctx.source_id == "patrologia-latina" { "Patrologia Latina" } else { "" };
+    let src = biblio::source_info_tei(bytes, series_hint);
     let mut doc = Doc {
         urn,
         work_urn,
@@ -340,6 +344,8 @@ fn process_tei(name: &str, bytes: &[u8], ctx: &ImportCtx) -> Result<Option<DocIn
         is_translation,
         license: t.license.clone(),
         source: ctx.source_id.to_string(),
+        source_desc: src.citation,
+        source_link: src.links,
         ..Default::default()
     };
     if let Some(a) = ctx.authors.lookup(&author_orig, &group) {
@@ -623,6 +629,16 @@ fn process_isicily(bytes: &[u8], source: &str) -> Vec<DocInput> {
         ..Default::default()
     };
     apply_dates(&mut doc, t.date_from, t.date_to);
+    // source: the I.Sicily digital edition and the object it records; the editions listed in the file
+    // (CIL, IG, older publications ...) are the ones to consult
+    let (object, editions) = biblio::isicily_info(bytes);
+    doc.source_desc = if object.is_empty() {
+        format!("{} (I.Sicily digital edition, University of Oxford)", id)
+    } else {
+        format!("{} (I.Sicily digital edition, University of Oxford). Object: {}", id, object)
+    };
+    doc.source_link = format!("https://sicily.classics.ox.ac.uk/inscription/{}", id);
+    doc.editions_doc = editions.join(biblio::SEP);
     let mut out = vec![DocInput { meta: doc, passages: std::mem::take(&mut t.passages) }];
     if !t.translation.is_empty() {
         out.push(inline_translation(&urn, &urn, &title, author, source, &t.translation, "eng", "English translation (I.Sicily)", "CC BY 4.0"));
@@ -664,6 +680,8 @@ struct HgvInfo {
     title: String,
     from: Option<i32>,
     to: Option<i32>,
+    /// other publications of the text listed by HGV
+    others: Vec<String>,
 }
 
 pub fn import_papyri_zip(zip_path: &Path, source_id: &str, prog: &Progress) -> Result<Vec<DocInput>, String> {
@@ -702,7 +720,7 @@ pub fn import_papyri_zip(zip_path: &Path, source_id: &str, prog: &Progress) -> R
             .map(|b| {
                 let t = parse_tei_opts(&b, false, EPIDOC).ok()?;
                 let id = idno(&t, "filename")?.to_string();
-                Some((id, HgvInfo { title: t.title.clone(), from: t.date_from, to: t.date_to }))
+                Some((id, HgvInfo { title: t.title.clone(), from: t.date_from, to: t.date_to, others: biblio::hgv_other_publications(&b) }))
             })
             .collect();
         for (id, info) in parsed.into_iter().flatten() {
@@ -753,6 +771,19 @@ pub fn import_papyri_zip(zip_path: &Path, source_id: &str, prog: &Progress) -> R
                     _ => (t.date_from, t.date_to),
                 };
                 apply_dates(&mut doc, f, to);
+                // source: the citation in the file's <head>; further citations and HGV's other publications
+                let pi = biblio::papyrus_info(&b);
+                let mut others = pi.others.clone();
+                if let Some(i) = info {
+                    for o in &i.others {
+                        if !others.contains(o) && *o != pi.source.citation {
+                            others.push(o.clone());
+                        }
+                    }
+                }
+                doc.source_desc = pi.source.citation;
+                doc.source_link = pi.source.links;
+                doc.editions_doc = others.join(biblio::SEP);
                 Some((DocInput { meta: doc, passages: std::mem::take(&mut t.passages) }, hgv_id, hybrid))
             })
             .collect();
@@ -803,6 +834,10 @@ pub fn import_papyri_zip(zip_path: &Path, source_id: &str, prog: &Progress) -> R
                     ..Default::default()
                 };
                 apply_dates(&mut doc, t.date_from, t.date_to);
+                let pi = biblio::papyrus_info(&b);
+                doc.source_desc = pi.source.citation;
+                doc.source_link = pi.source.links;
+                doc.editions_doc = pi.others.join(biblio::SEP);
                 Some(DocInput { meta: doc, passages: std::mem::take(&mut t.passages) })
             })
             .collect();

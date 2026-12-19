@@ -93,6 +93,13 @@ pub struct Hit {
     pub word: String,
     pub passage: String,
     pub edition: String,
+    /// the printed edition (or manuscript, object) the digital text was made from, from the file header;
+    /// one entry per line
+    pub source_edition: String,
+    /// links to scans of that edition, one per line
+    pub source_scan: String,
+    /// other editions to consult, one per line
+    pub consult: String,
     pub license: String,
     pub source: String,
     pub scaife: String,
@@ -889,6 +896,9 @@ pub fn build_hit(lib: &Library, rh: &RawHit, ctx: usize, with_trans: bool) -> Hi
         right,
         passage: text.to_string(),
         edition: d.edition.clone(),
+        source_edition: d.source_desc.clone(),
+        source_scan: d.source_link.clone(),
+        consult: lib.editions_to_consult(d),
         license: if d.license.is_empty() { c.license.clone() } else { d.license.clone() },
         source: c.name.clone(),
         scaife,

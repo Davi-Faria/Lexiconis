@@ -8,10 +8,10 @@ use crate::tei::{RawPass, L_GRC, L_LAT};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::io::{BufReader, BufWriter};
+use std::io::{BufReader, BufWriter, Read, Seek, SeekFrom};
 use std::path::Path;
 
-pub const FORMAT_VERSION: u32 = 3;
+pub const FORMAT_VERSION: u32 = 4;
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 pub struct Doc {
@@ -34,6 +34,14 @@ pub struct Doc {
     pub p_start: u32,
     pub p_end: u32,
     pub words: u32,
+    /// the printed edition (or manuscript, or object) this digital text was made from, from the file's
+    /// header (`<sourceDesc>`); one entry per line. Added in format 4.
+    pub source_desc: String,
+    /// links to scans of that edition, one per line
+    pub source_link: String,
+    /// further editions or publications of this very text that the file itself lists (I.Sicily bibliography,
+    /// papyri.info citations), one per line
+    pub editions_doc: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug)]
@@ -155,7 +163,14 @@ impl Corpus {
     }
 
     pub fn load(path: &Path) -> Result<Corpus, String> {
-        let f = std::fs::File::open(path).map_err(|e| format!("cannot open {}: {}", path.display(), e))?;
+        let mut f = std::fs::File::open(path).map_err(|e| format!("cannot open {}: {}", path.display(), e))?;
+        // `version` is the first field (4 bytes, little endian): check it before reading hundreds of MB that an
+        // older format would not parse anyway
+        let mut v = [0u8; 4];
+        if f.read_exact(&mut v).is_ok() && u32::from_le_bytes(v) != FORMAT_VERSION {
+            return Err(format!("{} was built by a different version; re-index it", path.display()));
+        }
+        f.seek(SeekFrom::Start(0)).map_err(|e| e.to_string())?;
         let c: Corpus = bincode::deserialize_from(BufReader::with_capacity(1 << 20, f)).map_err(|e| e.to_string())?;
         if c.version != FORMAT_VERSION {
             return Err(format!("{} was built by a different version; re-index it", path.display()));
@@ -368,6 +383,19 @@ impl TransIndex {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn index_of_an_older_format_is_refused_with_a_clear_message() {
+        let dir = std::env::temp_dir().join(format!("glsearch-old-index-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("old.idx");
+        let mut bytes = (FORMAT_VERSION - 1).to_le_bytes().to_vec();
+        bytes.extend_from_slice(&[0xFF; 64]); // whatever the old layout held
+        std::fs::write(&path, bytes).unwrap();
+        let err = Corpus::load(&path).err().expect("must be refused");
+        assert!(err.contains("different version") && err.contains("re-index"), "{}", err);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
     use super::*;
 
     #[test]

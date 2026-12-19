@@ -170,6 +170,9 @@ enum Action {
 }
 
 pub struct GuiApp {
+    reader_full: bool,
+    reader_size: f32,
+    store_filter: u8,
     app: Arc<App>,
     tab: Tab,
     tx: Sender<Msg>,
@@ -267,6 +270,9 @@ impl GuiApp {
             exporting: false,
             reader: None,
             reader_open: false,
+            reader_full: false,
+            reader_size: 19.0,
+            store_filter: 0,
             status: None,
             source_msg: None,
             gh_repo: String::new(),
@@ -496,11 +502,18 @@ impl GuiApp {
     // ---------------------------------------------------------------- drawing
     fn header(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.heading(RichText::new("Greek & Latin Search").color(Color32::from_rgb(160, 60, 70)));
-            ui.add_space(16.0);
-            ui.selectable_value(&mut self.tab, Tab::Search, "Search");
-            ui.selectable_value(&mut self.tab, Tab::Sources, "Sources");
-            ui.selectable_value(&mut self.tab, Tab::Help, "Help");
+            ui.label(RichText::new("Lexiconis").font(FontId::new(30.0, classical())).color(ui.visuals().hyperlink_color));
+            ui.add_space(24.0);
+            for (t, n) in [(Tab::Search, "Search"), (Tab::Sources, "Store"), (Tab::Help, "Help")] {
+                ui.selectable_value(&mut self.tab, t, RichText::new(n).size(15.0));
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                use egui::ThemePreference as T;
+                let mut pref = ui.ctx().options(|o| o.theme_preference);
+                for (t, n) in [(T::System, "Auto"), (T::Dark, "Dark"), (T::Light, "Light")] {
+                    if ui.selectable_value(&mut pref, t, n).clicked() { ui.ctx().set_theme(pref); }
+                }
+            });
         });
     }
 
@@ -624,7 +637,7 @@ impl GuiApp {
         if !installed_any && !self.app.loading.load(std::sync::atomic::Ordering::SeqCst) {
             ui.add_space(20.0);
             ui.label(RichText::new("No texts are installed yet.").heading());
-            ui.label("Open the Sources tab to download Perseus or First1KGreek, or add your own files.");
+            ui.label("Open the Store tab to download Perseus or First1KGreek, or add your own files.");
             if ui.button("Go to Sources").clicked() {
                 self.tab = Tab::Sources;
             }
@@ -700,7 +713,7 @@ impl GuiApp {
         let pages = (p.raw.len() + limit - 1) / limit;
         let page = v.page;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            for h in &v.hits {
+            for (hi, h) in v.hits.iter().enumerate() {
                 egui::Frame::group(ui.style()).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal_wrapped(|ui| {
@@ -713,6 +726,23 @@ impl GuiApp {
                     if let Some(t) = &h.translation {
                         ui.label(RichText::new(format!("Translation {}", t.reference)).small().weak());
                         ui.label(RichText::new(&t.text).font(FontId::new(15.0, classical())));
+                    }
+                    if !h.source_edition.is_empty() || !h.consult.is_empty() {
+                        egui::CollapsingHeader::new(RichText::new("Source and editions").small().weak()).id_salt(("src", hi, h.pid)).default_open(false).show(ui, |ui| {
+                            if !h.source_edition.is_empty() {
+                                ui.label(RichText::new("Digital text made from:").small().strong());
+                                bib_lines(ui, &h.source_edition);
+                                ui.horizontal_wrapped(|ui| {
+                                    for (i, u) in h.source_scan.lines().filter(|u| !u.trim().is_empty()).enumerate() {
+                                        ui.hyperlink_to(format!("Source link {}", i + 1), u);
+                                    }
+                                });
+                            }
+                            if !h.consult.is_empty() {
+                                ui.label(RichText::new("Editions to consult:").small().strong());
+                                bib_lines(ui, &h.consult);
+                            }
+                        });
                     }
                     ui.horizontal_wrapped(|ui| {
                         if ui.small_button("Read passage").clicked() {
@@ -764,51 +794,59 @@ impl GuiApp {
     }
 
     #[allow(deprecated)]
-    fn reader_window(&mut self, ctx: &egui::Context) {
-        if !self.reader_open {
-            return;
-        }
-        let mut open = true;
+    fn reader_view(&mut self, ui: &mut egui::Ui) {
         let mut goto: Option<(String, u32)> = None;
+        let morph = self.app.lib.read().unwrap().morph.clone();
+        let (mut close, mut full, mut size) = (false, self.reader_full, self.reader_size);
         if let Some(r) = self.reader.as_ref() {
-            egui::Window::new(RichText::new(&r.title).strong()).id(egui::Id::new("reader")).open(&mut open).default_size([760.0, 540.0]).show(ctx, |ui| {
-                ui.set_max_width(740.0);
-                ui.label(RichText::new(&r.meta).small().weak());
-                egui::ScrollArea::vertical().max_height(ui.available_height() - 40.0).auto_shrink([false, false]).show(ui, |ui| {
-                    for (reference, text, center) in &r.lines {
-                        let fill = if *center { ui.visuals().selection.bg_fill.gamma_multiply(0.5) } else { Color32::TRANSPARENT };
-                        egui::Frame::new().fill(fill).show(ui, |ui| {
-                            ui.horizontal_top(|ui| {
-                                ui.add_sized([60.0, 20.0], egui::Label::new(RichText::new(reference).small().weak()));
-                                ui.add(egui::Label::new(RichText::new(text).font(FontId::new(18.0, classical()))).wrap());
-                            });
-                        });
-                    }
-                    if !r.translations.is_empty() {
-                        ui.separator();
-                        for (rf, t, label) in &r.translations {
-                            ui.label(RichText::new(format!("Translation {} · {}", rf, label.chars().take(90).collect::<String>())).small().weak());
-                            ui.label(RichText::new(t).font(FontId::new(16.0, classical())));
-                        }
-                    }
-                });
+            ui.horizontal_wrapped(|ui| {
+                close = ui.button("Close").clicked();
+                if ui.button(if full { "Side by side" } else { "Full width" }).clicked() { full = !full; }
+                if ui.button("A−").clicked() { size = (size - 1.0).max(13.0); }
+                if ui.button("A+").clicked() { size = (size + 1.0).min(32.0); }
+                if ui.add_enabled(r.first, egui::Button::new("‹ Earlier")).clicked() { goto = Some((r.corpus.clone(), r.prev_pid)); }
+                if ui.add_enabled(r.last, egui::Button::new("Later ›")).clicked() { goto = Some((r.corpus.clone(), r.next_pid)); }
+                if !r.scaife.is_empty() { ui.hyperlink_to(format!("Open in {}", r.link_label), &r.scaife); }
+            });
+            ui.add(egui::Label::new(RichText::new(&r.title).font(FontId::new(size + 4.0, classical())).strong()).wrap());
+            ui.add(egui::Label::new(RichText::new(&r.meta).small().weak()).wrap());
+            ui.separator();
+            egui::ScrollArea::vertical().id_salt("reader").auto_shrink([false, false]).show(ui, |ui| {
+                // a comfortable measure, centred when the pane is wide
+                let w = ui.available_width().min(size * 40.0);
+                let pad = (ui.available_width() - w) / 2.0;
                 ui.horizontal(|ui| {
-                    if ui.add_enabled(r.first, egui::Button::new("‹ Earlier")).clicked() {
-                        goto = Some((r.corpus.clone(), r.prev_pid));
-                    }
-                    if ui.add_enabled(r.last, egui::Button::new("Later ›")).clicked() {
-                        goto = Some((r.corpus.clone(), r.next_pid));
-                    }
-                    if !r.scaife.is_empty() {
-                        ui.hyperlink_to(format!("Open in {}", r.link_label), &r.scaife);
-                    }
+                    ui.add_space(pad);
+                    ui.vertical(|ui| {
+                        ui.set_width(w);
+                        for (reference, text, center) in &r.lines {
+                            let fill = if *center { ui.visuals().selection.bg_fill.gamma_multiply(0.5) } else { Color32::TRANSPARENT };
+                            egui::Frame::new().fill(fill).corner_radius(6).inner_margin(4).show(ui, |ui| {
+                                ui.label(RichText::new(reference).small().weak());
+                                // one label per space-separated chunk, so that each word can be hovered
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.spacing_mut().item_spacing.x = size * 0.28;
+                                    let color = ui.visuals().strong_text_color();
+                                    for chunk in text.split_whitespace() {
+                                        let word = RichText::new(chunk).color(color).font(FontId::new(size, classical()));
+                                        ui.add(egui::Label::new(word)).on_hover_ui(|ui| morph_tip(ui, morph.as_deref(), chunk));
+                                    }
+                                });
+                            });
+                        }
+                        for (rf, t, label) in &r.translations {
+                            ui.separator();
+                            ui.add(egui::Label::new(RichText::new(format!("Translation {} · {}", rf, label)).small().weak()).wrap());
+                            ui.add(egui::Label::new(RichText::new(t).font(FontId::new(size - 2.0, classical()))).wrap());
+                        }
+                    });
                 });
             });
         }
-        self.reader_open = open;
-        if let Some((c, pid)) = goto {
-            self.open_reader(&c, pid);
-        }
+        self.reader_full = full;
+        self.reader_size = size;
+        if close { self.reader_open = false; }
+        if let Some((c, pid)) = goto { self.open_reader(&c, pid); }
     }
 
     fn sources_tab(&mut self, ui: &mut egui::Ui) {
@@ -820,8 +858,13 @@ impl GuiApp {
         let (sources, lemmas, data_dir, pdf) = st_snapshot;
         let mut job: Option<Result<(), String>> = None;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.heading("Texts");
-            ui.label("Texts are stored on this computer, so searching works offline once they are downloaded. Large collections take a while the first time.");
+            ui.label(RichText::new("The Lexiconis Store").font(FontId::new(28.0, classical())));
+            ui.label("Open collections for your library. Every item is free and works offline once installed.");
+            ui.horizontal(|ui| {
+                for (n, l) in ["All", "In your library", "Not installed"].iter().enumerate() {
+                    ui.selectable_value(&mut self.store_filter, n as u8, *l);
+                }
+            });
             let p = self.app.progress.snapshot();
             if p.running || p.finished {
                 egui::Frame::group(ui.style()).show(ui, |ui| {
@@ -848,47 +891,55 @@ impl GuiApp {
             if let Some(m) = &self.source_msg {
                 ui.colored_label(Color32::from_rgb(200, 60, 60), m);
             }
-            for (id, name, desc, license, size, kind, installed) in &sources {
-                egui::Frame::group(ui.style()).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.label(RichText::new(name).strong());
-                    ui.label(desc);
-                    ui.label(RichText::new(format!("Licence: {}{}", license, if size.is_empty() { String::new() } else { format!(" · Download: {}", size) })).small().weak());
-                    match installed {
-                        Some(i) => ui.label(RichText::new(i).color(Color32::from_rgb(60, 140, 80))),
-                        None => ui.label(RichText::new("Not installed").weak()),
-                    };
-                    ui.horizontal(|ui| {
-                        if kind == "builtin" && ui.add_enabled(!busy, egui::Button::new(if installed.is_some() { "Update" } else { "Download & index" })).clicked() {
-                            job = Some(self.app.job_install_source(id));
-                        }
-                        if installed.is_some() && ui.add_enabled(!busy, egui::Button::new("Remove")).clicked() {
-                            let _ = self.app.remove_corpus(id);
-                            self.status = None;
-                        }
-                    });
+            let mut items: Vec<_> = sources.clone();
+            items.push(("lemmas".into(), "Lemma data".into(), "Find every form of a word, and see grammar and meanings in the reader. Built from the Universal Dependencies treebanks, MorphGNT, LSJ and Lewis & Short.".into(), "Open licences (see DATA-LICENCES.md)".into(), String::new(), "lemmas".into(), lemmas.clone().map(|l| format!("Installed · {}", l))));
+            items.retain(|x| self.store_filter == 0 || (self.store_filter == 1) == x.6.is_some());
+            let n = ((ui.available_width() / 360.0) as usize).clamp(1, 4);
+            for row in items.chunks(n) {
+                ui.columns(n, |cols| {
+                    for (ui, (id, name, desc, license, size, kind, installed)) in cols.iter_mut().zip(row) {
+                        let def = crate::sources::SOURCES.iter().find(|d| d.id == id.as_str());
+                        let (mark, tint) = if kind == "lemmas" { ("λ", Color32::from_rgb(116, 74, 150)) }
+                            else if id.contains("latin") || id.contains("patro") { ("L", Color32::from_rgb(150, 62, 70)) }
+                            else if id.contains("papyri") { ("Π", Color32::from_rgb(150, 112, 40)) }
+                            else if id.contains("sicily") { ("Ι", Color32::from_rgb(40, 120, 110)) }
+                            else { ("Α", Color32::from_rgb(47, 75, 165)) };
+                        ui.with_layout(egui::Layout::top_down(egui::Align::LEFT), |ui| {
+egui::Frame::group(ui.style()).fill(ui.visuals().faint_bg_color).corner_radius(12).inner_margin(14).show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            egui::Frame::new().fill(tint).corner_radius(8).show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.vertical_centered(|ui| ui.label(RichText::new(mark).font(FontId::new(54.0, classical())).color(Color32::WHITE)));
+                            });
+                            ui.add(egui::Label::new(RichText::new(name).font(FontId::new(19.0, classical())).strong()).wrap());
+                            if let Some(d) = def { ui.label(RichText::new(format!("by {}", d.repo.split('/').next().unwrap_or(""))).small().weak()); }
+                            ui.label(RichText::new("Free · open data").color(tint).strong());
+                            ui.add(egui::Label::new(desc).wrap());
+                            egui::CollapsingHeader::new("Product details").id_salt(id).show(ui, |ui| {
+                                ui.label(format!("Licence: {}", license));
+                                if !size.is_empty() { ui.label(format!("Download: {}", size)); }
+                                if let Some(d) = def {
+                                    ui.label(d.attribution);
+                                    ui.hyperlink_to("Source repository", format!("https://github.com/{}", d.repo));
+                                }
+                            });
+                            if let Some(i) = installed { ui.label(RichText::new(i).small()); }
+                            ui.horizontal(|ui| {
+                                let get = if installed.is_some() { "Update" } else { "Get · Free" };
+                                if (kind == "builtin" || kind == "lemmas") && ui.add_enabled(!busy, egui::Button::new(get)).clicked() {
+                                    job = Some(if kind == "lemmas" { self.app.job_install_lemmas() } else { self.app.job_install_source(id) });
+                                }
+                                if installed.is_some() && ui.add_enabled(!busy, egui::Button::new("Remove")).clicked() {
+                                    if kind == "lemmas" { self.app.remove_lemmas(); } else { let _ = self.app.remove_corpus(id); }
+                                    self.status = None;
+                                }
+                            });
+                        });
+});
+                    }
                 });
+                ui.add_space(8.0);
             }
-            ui.add_space(8.0);
-            ui.heading("Lemma data (find every form of a word)");
-            egui::Frame::group(ui.style()).show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label("Downloads the Universal Dependencies treebanks for Ancient Greek and Latin and MorphGNT (the Greek New Testament) and builds a word-form table. It makes the ‘All forms of the word’ search possible. Forms that never occur in the treebanks are not covered.");
-                match &lemmas {
-                    Some(l) => ui.label(RichText::new(format!("Installed · {}", l)).color(Color32::from_rgb(60, 140, 80))),
-                    None => ui.label(RichText::new("Not installed").weak()),
-                };
-                ui.horizontal(|ui| {
-                    if ui.add_enabled(!busy, egui::Button::new(if lemmas.is_some() { "Update" } else { "Download" })).clicked() {
-                        job = Some(self.app.job_install_lemmas());
-                    }
-                    if lemmas.is_some() && ui.add_enabled(!busy, egui::Button::new("Remove")).clicked() {
-                        self.app.remove_lemmas();
-                        self.status = None;
-                    }
-                });
-            });
-            ui.add_space(8.0);
             ui.heading("Add a GitHub repository");
             egui::Frame::group(ui.style()).show(ui, |ui| {
                 ui.set_width(ui.available_width());
@@ -952,7 +1003,7 @@ impl GuiApp {
                 "Typing Greek: use the α β γ button, paste polytonic text, type plain Latin letters (logos finds λόγος) or TLG Beta Code (lo/gos).",
                 "Accents are ignored unless you tick the box. Capitals, final sigma and iota subscripts never matter. In Latin u/v and i/j are the same letter, so vir also finds uir.",
                 "Wildcards: * stands for any letters, ? for one letter: ἀρετ*, *ουσ, am?r.",
-                "All forms of a word: choose ‘All forms of the word (lemma)’. Install lemma data first (Sources tab). Type the dictionary form or any inflected form.",
+                "All forms of a word: choose ‘All forms of the word (lemma)’. Install lemma data first (Store tab). Type the dictionary form or any inflected form.",
                 "Several words: an exact phrase (also across verse lines), words near each other, all words in the same passage, or any of them.",
                 "Regular expressions are tested against single words, lower case, without accents: ^ἀ.*ειδ",
                 "Results show the reference (Iliad 1.1), CTS URN, author, conventional date, context, and links to the passage in Scaife Viewer and the word in Logeion. When an English translation is installed, the translation unit starting at or before the passage is shown.",
@@ -964,7 +1015,7 @@ impl GuiApp {
             }
             ui.add_space(8.0);
             ui.heading("Licences");
-            ui.label("Texts keep the licences of their sources (mostly CC BY-SA); see DATA-LICENCES.md. TLG and the Loeb Classical Library are licensed products and cannot be included, but you can index your own legally obtained files on the Sources tab.");
+            ui.label("Texts keep the licences of their sources (mostly CC BY-SA); see DATA-LICENCES.md. TLG and the Loeb Classical Library are licensed products and cannot be included, but you can index your own legally obtained files on the Store tab.");
         });
     }
 
@@ -976,6 +1027,32 @@ impl GuiApp {
                 self.l_name = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
             }
             self.tab = Tab::Sources;
+        }
+    }
+}
+
+/// The pop-up shown when the pointer rests on a word in the reader.
+fn morph_tip(ui: &mut egui::Ui, db: Option<&crate::morph::MorphDb>, chunk: &str) {
+    ui.set_max_width(380.0);
+    let Some(db) = db else {
+        ui.label("For grammar and meanings, install or update the lemma data (Store tab).");
+        return;
+    };
+    for t in crate::norm::tokenize(chunk) {
+        let word = &chunk[t.s as usize..t.e as usize];
+        let entries = db.lookup(word);
+        if entries.is_empty() {
+            ui.label(RichText::new(format!("{}: no information", word)).font(FontId::new(16.0, classical())).weak());
+        }
+        for e in entries {
+            let head: String = format!("{} {}", e.lemma, e.note).nfc().collect();
+            ui.label(RichText::new(head).font(FontId::new(19.0, classical())).strong());
+            if !e.gloss.is_empty() {
+                ui.label(RichText::new(e.gloss.nfc().collect::<String>()).font(FontId::new(15.0, classical())));
+            }
+            for a in &e.analyses {
+                ui.label(RichText::new(a).small());
+            }
         }
     }
 }
@@ -1012,16 +1089,41 @@ fn hit_job(h: &Hit, dark: bool, width: f32) -> LayoutJob {
     job
 }
 
+fn install_theme(ctx: &egui::Context) {
+    let rgb = |c: u32| Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8);
+    for (theme, mut v, bg, card, field, accent, select) in [
+        (egui::Theme::Light, egui::Visuals::light(), 0xF6F7FB, 0xFFFFFF, 0xFFFFFF, 0x2F4BA5, 0xD5DDF7),
+        (egui::Theme::Dark, egui::Visuals::dark(), 0x121622, 0x1B2131, 0x0C0F18, 0x9BAEFF, 0x303E70),
+    ] {
+        v.panel_fill = rgb(bg);
+        v.window_fill = rgb(card);
+        v.faint_bg_color = rgb(card);
+        v.extreme_bg_color = rgb(field);
+        v.hyperlink_color = rgb(accent);
+        v.selection.bg_fill = rgb(select);
+        v.selection.stroke.color = rgb(accent);
+        for w in [&mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active, &mut v.widgets.noninteractive] {
+            w.corner_radius = 8.into();
+        }
+        ctx.set_visuals_of(theme, v);
+    }
+    ctx.all_styles_mut(|s| {
+        s.spacing.button_padding = egui::vec2(12.0, 6.0);
+        s.spacing.item_spacing = egui::vec2(10.0, 8.0);
+    });
+}
+
 pub fn run(app: Arc<App>) -> Result<(), String> {
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size([1150.0, 820.0]).with_min_inner_size([720.0, 480.0]).with_title("Greek & Latin Search"),
+        viewport: egui::ViewportBuilder::default().with_inner_size([1150.0, 820.0]).with_min_inner_size([720.0, 480.0]).with_title("Lexiconis"),
         ..Default::default()
     };
     eframe::run_native(
-        "Greek & Latin Search",
+        "Lexiconis",
         options,
         Box::new(move |cc| {
             install_fonts(&cc.egui_ctx);
+            install_theme(&cc.egui_ctx);
             Ok(Box::new(GuiApp::new(app)))
         }),
     )
@@ -1042,12 +1144,17 @@ impl eframe::App for GuiApp {
             self.header(ui);
             ui.add_space(4.0);
         });
+        let reading = self.reader_open && self.tab == Tab::Search;
+        if reading && !self.reader_full {
+            let w = ui.available_width();
+            egui::Panel::right("reader_side").resizable(true).default_size(w * 0.45).size_range(280.0..=(w * 0.7).max(280.0)).show(ui, |ui| self.reader_view(ui));
+        }
         egui::CentralPanel::default_margins().show(ui, |ui| match self.tab {
+            Tab::Search if reading && self.reader_full => self.reader_view(ui),
             Tab::Search => self.search_tab(ui),
             Tab::Sources => self.sources_tab(ui),
             Tab::Help => self.help_tab(ui),
         });
-        self.reader_window(&ctx);
         // a slow background refresh keeps the collection list current even without input events
         ctx.request_repaint_after(Duration::from_millis(1000));
         if self.searching || self.exporting || self.app.busy.load(std::sync::atomic::Ordering::SeqCst) || self.app.loading.load(std::sync::atomic::Ordering::SeqCst) {
@@ -1068,5 +1175,20 @@ mod tests {
         assert_eq!(parse_year("200 CE").unwrap(), Some(200));
         assert_eq!(parse_year("−44").unwrap(), Some(-44));
         assert!(parse_year("abc").is_err());
+    }
+}
+
+
+/// One bullet per line; web addresses in a line become short links after the text.
+fn bib_lines(ui: &mut egui::Ui, text: &str) {
+    for line in text.lines().filter(|l| !l.trim().is_empty()) {
+        let urls: Vec<&str> = line.split_whitespace().filter(|w| w.starts_with("http")).collect();
+        let shown: String = line.split_whitespace().filter(|w| !w.starts_with("http")).collect::<Vec<_>>().join(" ");
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(format!("• {}", shown)).small());
+            for (i, u) in urls.iter().enumerate() {
+                ui.hyperlink_to(if urls.len() > 1 { format!("link {}", i + 1) } else { "link".to_string() }, *u);
+            }
+        });
     }
 }

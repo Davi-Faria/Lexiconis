@@ -713,7 +713,7 @@ impl GuiApp {
         let pages = (p.raw.len() + limit - 1) / limit;
         let page = v.page;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            for h in &v.hits {
+            for (hi, h) in v.hits.iter().enumerate() {
                 egui::Frame::group(ui.style()).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal_wrapped(|ui| {
@@ -726,6 +726,23 @@ impl GuiApp {
                     if let Some(t) = &h.translation {
                         ui.label(RichText::new(format!("Translation {}", t.reference)).small().weak());
                         ui.label(RichText::new(&t.text).font(FontId::new(15.0, classical())));
+                    }
+                    if !h.source_edition.is_empty() || !h.consult.is_empty() {
+                        egui::CollapsingHeader::new(RichText::new("Source and editions").small().weak()).id_salt(("src", hi, h.pid)).default_open(false).show(ui, |ui| {
+                            if !h.source_edition.is_empty() {
+                                ui.label(RichText::new("Digital text made from:").small().strong());
+                                bib_lines(ui, &h.source_edition);
+                                ui.horizontal_wrapped(|ui| {
+                                    for (i, u) in h.source_scan.lines().filter(|u| !u.trim().is_empty()).enumerate() {
+                                        ui.hyperlink_to(format!("Source link {}", i + 1), u);
+                                    }
+                                });
+                            }
+                            if !h.consult.is_empty() {
+                                ui.label(RichText::new("Editions to consult:").small().strong());
+                                bib_lines(ui, &h.consult);
+                            }
+                        });
                     }
                     ui.horizontal_wrapped(|ui| {
                         if ui.small_button("Read passage").clicked() {
@@ -1158,5 +1175,20 @@ mod tests {
         assert_eq!(parse_year("200 CE").unwrap(), Some(200));
         assert_eq!(parse_year("−44").unwrap(), Some(-44));
         assert!(parse_year("abc").is_err());
+    }
+}
+
+
+/// One bullet per line; web addresses in a line become short links after the text.
+fn bib_lines(ui: &mut egui::Ui, text: &str) {
+    for line in text.lines().filter(|l| !l.trim().is_empty()) {
+        let urls: Vec<&str> = line.split_whitespace().filter(|w| w.starts_with("http")).collect();
+        let shown: String = line.split_whitespace().filter(|w| !w.starts_with("http")).collect::<Vec<_>>().join(" ");
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(format!("• {}", shown)).small());
+            for (i, u) in urls.iter().enumerate() {
+                ui.hyperlink_to(if urls.len() > 1 { format!("link {}", i + 1) } else { "link".to_string() }, *u);
+            }
+        });
     }
 }

@@ -174,6 +174,14 @@ fn handle(app: &Arc<App>, req: &mut Request, port: u16) -> Resp {
             let v: Vec<String> = m.into_keys().collect();
             json_resp(200, &v)
         }
+        (Method::Get, "/api/morph") => {
+            let word = query_param(&url, "word").unwrap_or_default();
+            let lib = app.lib.read().unwrap();
+            match &lib.morph {
+                Some(m) => json_resp(200, &json!({ "installed": true, "entries": m.lookup(&word) })),
+                None => json_resp(200, &json!({ "installed": false, "entries": [] })),
+            }
+        }
         (Method::Get, "/api/passage") => {
             let id = query_param(&url, "corpus").unwrap_or_default();
             let pid: u32 = query_param(&url, "pid").and_then(|s| s.parse().ok()).unwrap_or(0);
@@ -364,7 +372,7 @@ pub fn serve(app: Arc<App>, preferred_port: u16, open_browser: bool) -> Result<(
         }
     };
     let url = format!("http://127.0.0.1:{}/", port);
-    println!("Greek & Latin Search is running at {}", url);
+    println!("Lexiconis is running at {}", url);
     println!("Data folder: {}", app.data_dir.display());
     println!("Keep this window open while you use the program. Close it (or press Ctrl+C) to quit.");
     {

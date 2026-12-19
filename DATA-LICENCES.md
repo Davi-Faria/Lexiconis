@@ -2,7 +2,15 @@
 
 This program contains **no texts**. It downloads them, at your request, from public repositories and
 builds a search index on your own computer. The texts keep their own licences. The program's MIT licence
-(see `LICENSE`) covers only the program code and the small author/date table in `data/authors.csv`.
+(see `LICENSE`) covers the program code, the small author/date table in `data/authors.csv` and the
+hand-checked list of standard editions in `data/editions.csv`.
+
+It does contain one small data file that is **not** under the MIT licence: `data/editions_catalog.tsv`
+(compiled into the program) is a reformatted extract of the **Perseus Catalog**
+(https://github.com/PerseusDL/catalog_data, Copyright 2013 The Perseus Digital Library, Tufts University),
+licensed under **Creative Commons Attribution-ShareAlike 3.0 United States**. It lists editions of Greek and
+Latin works and feeds the *Editions to consult* column. Excel exports that use it credit it on the
+*Sources & licences* sheet. `tools/build_editions_catalog.py` regenerates the file.
 
 | Collection | Source | Licence (as stated by the project) |
 |---|---|---|
@@ -14,6 +22,7 @@ builds a search index on your own computer. The texts keep their own licences. T
 | Papyri.info (optional) | https://github.com/papyri/idp.data: Duke Databank of Documentary Papyri (DDbDP), Heidelberg HGV metadata, Digital Corpus of Literary Papyri (DCLP), translations (https://papyri.info) | CC BY 3.0 (stated in each file's header) |
 | Lemma data | Universal Dependencies treebanks: UD_Ancient_Greek-Perseus, UD_Ancient_Greek-PROIEL, UD_Latin-Perseus, UD_Latin-PROIEL, UD_Latin-ITTB, UD_Latin-LLCT, UD_Latin-UDante (https://universaldependencies.org); and MorphGNT, https://github.com/morphgnt/sblgnt (lemmas of the Greek New Testament) | CC BY-SA / CC BY-NC-SA, depending on the treebank: see each repository |
 
+| Editions to consult (bundled data) | Perseus Catalog, https://github.com/PerseusDL/catalog_data (Perseus Digital Library, Tufts University) | CC BY-SA 3.0 US |
 | Short meanings | Liddell-Scott-Jones and Lewis & Short, Perseus Digital Library, https://github.com/PerseusDL/lexica (excerpted automatically; funding from The National Endowment for the Humanities) | CC BY-SA 4.0 |
 
 Please check the licence file of every repository before you republish anything derived from it.
