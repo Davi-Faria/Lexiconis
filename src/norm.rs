@@ -5,6 +5,8 @@
 //!   * upper case becomes lower case, every sigma becomes σ
 //!   * Latin j -> i and v -> u (so "iam"/"jam" and "uir"/"vir" are the same word), æ -> ae, œ -> oe
 //!   * every apostrophe-like character becomes ' (kept only on Greek words, where it marks elision)
+//!   * Hebrew and Aramaic: points and cantillation marks are removed (they are combining marks), and the five
+//!     final letters ך ם ן ף ץ become the ordinary letters כ מ נ פ צ, so that עין and עינ are the same word
 
 use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
 
@@ -86,6 +88,11 @@ fn fold_letter(lc: char, out: &mut String, has_greek: &mut bool) {
         'j' => 'i',
         'v' => 'u',
         'ſ' => 's',
+        'ך' => 'כ',
+        'ם' => 'מ',
+        'ן' => 'נ',
+        'ף' => 'פ',
+        'ץ' => 'צ',
         'æ' => {
             out.push_str("ae");
             return;
@@ -192,6 +199,39 @@ pub fn is_greek_text(s: &str) -> bool {
     s.chars().any(is_greek_char)
 }
 
+/// A Hebrew-script letter (alef to tav, final forms included); also used for Aramaic in square script.
+pub fn is_hebrew_char(c: char) -> bool {
+    ('\u{05D0}'..='\u{05EA}').contains(&c)
+}
+
+pub fn is_hebrew_text(s: &str) -> bool {
+    s.chars().any(is_hebrew_char)
+}
+
+/// The letters that Hebrew and Aramaic write in front of a word as one unit: ו (and), ה (the), ב (in),
+/// כ (like), ל (to), מ (from), ש (who/which).
+pub const HEB_PREFIX_LETTERS: [char; 7] = ['ו', 'ה', 'ב', 'כ', 'ל', 'מ', 'ש'];
+
+/// The folded word with 0 to 3 prefix letters in front, itself included. 1 + 7 + 49 + 343 = 400 forms.
+/// Used by the "with prefixes" option; the index holds whole written words, so they are looked up one by one.
+pub fn heb_prefix_forms(folded: &str) -> Vec<String> {
+    let mut out = vec![folded.to_string()];
+    let mut layer = vec![String::new()];
+    for _ in 0..3 {
+        let mut next = Vec::with_capacity(layer.len() * 7);
+        for p in &layer {
+            for c in HEB_PREFIX_LETTERS {
+                let mut s = p.clone();
+                s.push(c);
+                out.push(format!("{}{}", s, folded));
+                next.push(s);
+            }
+        }
+        layer = next;
+    }
+    out
+}
+
 pub fn is_ascii_wordish(s: &str) -> bool {
     s.is_ascii() && s.chars().any(|c| c.is_ascii_alphabetic())
 }
@@ -290,6 +330,37 @@ pub fn beta_to_greek(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn folds_hebrew() {
+        // points and cantillation go, final letters become ordinary letters
+        assert_eq!(normalize("עֵ֣ין"), "עינ");
+        assert_eq!(normalize("עין"), normalize("עינ"));
+        assert_eq!(normalize("מלך"), "מלכ");
+        assert_eq!(normalize("שלום"), "שלומ");
+        // presentation form of shin with shin dot
+        assert_eq!(normalize("\u{fb2a}ל"), "של");
+        // editorial brackets inside a word are ignored, and do not split it
+        let t = "ו[יאמר] [אל] משה";
+        let words: Vec<String> = tokenize(t).iter().map(|k| normalize(&t[k.s as usize..k.e as usize])).collect();
+        assert_eq!(words, vec!["ויאמר", "אל", "משה"]);
+        assert!(is_hebrew_text("abc אב"));
+        assert!(!is_hebrew_text("λόγος"));
+    }
+
+    #[test]
+    fn hebrew_prefix_forms_cover_one_to_three_letters() {
+        let f = heb_prefix_forms("עינ");
+        assert_eq!(f.len(), 400);
+        assert_eq!(f[0], "עינ");
+        assert!(f.contains(&"בעינ".to_string()));
+        assert!(f.contains(&"ובעינ".to_string()));
+        assert!(f.contains(&"וממעינ".to_string())); // ו + מ + מ: three prefix letters
+        assert!(f.contains(&"ושלעינ".to_string())); // ו + ש + ל
+        assert!(!f.contains(&"ובמלעינ".to_string())); // four prefix letters are too many
+        assert!(!f.contains(&"ועעינ".to_string())); // ע is not a prefix letter
+
+    }
 
     #[test]
     fn folds_greek() {

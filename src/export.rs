@@ -109,6 +109,8 @@ pub fn to_xlsx(hits: &[Hit], q: &Query, sources: &[(String, String, String)]) ->
         ("Several words", if q.q.split_whitespace().count() > 1 { format!("{} (within {} words for 'near')", q.multi, q.near) } else { "n/a".into() }),
         ("Language", q.lang.clone()),
         ("Accents significant", q.diacritics.to_string()),
+        ("Hebrew/Aramaic prefixes", q.prefixes.to_string()),
+        ("Supplied (bracketed) text", match q.recon.as_str() { "skip_full" => "words supplied in full left out".to_string(), "skip_any" => "words with any supplied letter left out".to_string(), _ => "included".to_string() }),
         ("Authors filter", q.authors.join(", ")),
         ("Works filter", q.works.join(", ")),
         ("Date filter", format!("{} to {}", q.date_from.map(|y| y.to_string()).unwrap_or("-".into()), q.date_to.map(|y| y.to_string()).unwrap_or("-".into()))),

@@ -8,6 +8,7 @@ mod authors;
 mod biblio;
 mod corpus;
 mod cts;
+mod dss;
 mod editions;
 mod export;
 #[cfg(feature = "gui")]
@@ -35,12 +36,13 @@ USAGE
   glsearch --data-dir FOLDER     keep downloaded texts and indexes in FOLDER
 
 COMMAND LINE TOOLS (optional)
-  glsearch download <first1k|perseus-greek|perseus-latin|owner/repo>
+  glsearch download <first1k|perseus-greek|perseus-latin|dss|owner/repo>
   glsearch lemmas                          download lemma data (all forms of a word)
   glsearch docs                            list every installed text (tab-separated)
-  glsearch import-dir FOLDER [--name NAME] [--lang grc|lat|auto] [--author NAME]
+  glsearch import-dir FOLDER [--name NAME] [--lang grc|lat|heb|arc|auto] [--author NAME]
   glsearch search WORDS [--mode exact|prefix|suffix|contains|regex|lemma]
-                        [--multi phrase|near|all|any] [--lang both|grc|lat] [--limit N]
+                        [--multi phrase|near|all|any] [--lang both|grc|lat|heb|arc] [--limit N]
+                        [--prefixes] [--recon all|skip_full|skip_any]
   glsearch --version
 ";
 
@@ -115,7 +117,7 @@ fn main() {
         if skip {
             skip = false;
         } else if a.starts_with("--") {
-            skip = !matches!(a.as_str(), "--no-browser" | "--web" | "--diacritics" | "--enclitics" | "--elision");
+            skip = !matches!(a.as_str(), "--no-browser" | "--web" | "--diacritics" | "--enclitics" | "--elision" | "--prefixes");
         } else {
             pos.push(a.clone());
         }
@@ -124,7 +126,7 @@ fn main() {
     let code = match cmd {
         "download" => {
             let Some(what) = pos.get(1) else {
-                eprintln!("usage: glsearch download <first1k|perseus-greek|perseus-latin|owner/repo>");
+                eprintln!("usage: glsearch download <first1k|perseus-greek|perseus-latin|dss|owner/repo>");
                 std::process::exit(2);
             };
             if sources::SOURCES.iter().any(|s| s.id == what) {
@@ -197,6 +199,10 @@ fn main() {
             q.diacritics = has(&args, "--diacritics");
             q.enclitics = has(&args, "--enclitics");
             q.elision = has(&args, "--elision");
+            q.prefixes = has(&args, "--prefixes");
+            if let Some(m) = flag(&args, "--recon") {
+                q.recon = m;
+            }
             let limit: usize = flag(&args, "--limit").and_then(|s| s.parse().ok()).unwrap_or(20);
             let lib = app.lib.read().unwrap();
             match search::run_search(&lib, &q, 50_000) {

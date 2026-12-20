@@ -112,12 +112,14 @@ impl App {
             }
         }
         let lemmas = LemmaDb::load(&self.data_dir.join("lemmas.bin")).ok().map(Arc::new);
+        let lemmas_dss = LemmaDb::load(&self.data_dir.join("lemmas-dss.bin")).ok().map(Arc::new);
         let morph = MorphDb::load(&self.data_dir.join("morph.bin")).ok().map(Arc::new);
         {
             let mut lib = self.lib.write().unwrap();
             lib.morph = morph;
             lib.corpora = loaded;
             lib.lemmas = lemmas;
+            lib.lemmas_dss = lemmas_dss;
             lib.refresh();
         }
         self.loading.store(false, Ordering::SeqCst);
@@ -141,6 +143,11 @@ impl App {
         let _ = std::fs::remove_file(self.corpus_path(id));
         let mut lib = self.lib.write().unwrap();
         lib.corpora.retain(|c| c.id != id);
+        if id == sources::DSS_ID {
+            // the lexemes belong to the collection
+            let _ = std::fs::remove_file(self.data_dir.join("lemmas-dss.bin"));
+            lib.lemmas_dss = None;
+        }
         lib.refresh();
         Ok(())
     }
@@ -233,6 +240,14 @@ impl App {
     pub fn job_install_source(self: &Arc<Self>, id: &str) -> Result<(), String> {
         let def = SOURCES.iter().find(|s| s.id == id).ok_or_else(|| format!("Unknown source {}", id))?;
         self.spawn_job(&format!("Installing {}", def.name), move |app| {
+            if def.kind == sources::SourceKind::Dss {
+                // Hebrew and Aramaic: the text and, with it, the lexemes for "all forms of the word"
+                let (c, lex) = crate::dss::install(def, &app.data_dir, &app.progress)?;
+                lex.save(&app.data_dir.join("lemmas-dss.bin"))?;
+                app.add_corpus(c)?;
+                app.lib.write().unwrap().lemmas_dss = Some(Arc::new(lex));
+                return Ok(());
+            }
             let c = sources::install_source(def, &app.authors, &app.data_dir, &app.progress)?;
             app.add_corpus(c)
         })

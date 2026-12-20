@@ -1,6 +1,6 @@
 # Lexiconis
 
-An offline search tool for Greek and Latin primary sources, in the spirit of TLG / Perseus word search.
+An offline search tool for Greek and Latin primary sources (and, as an optional collection, the Hebrew and Aramaic Dead Sea Scrolls), in the spirit of TLG / Perseus word search.
 One program for Windows, macOS and Linux, with no installer and nothing else to install. It downloads
 open-licensed texts once, indexes them on your computer, and then searches them in milliseconds.
 
@@ -21,6 +21,8 @@ It has two interfaces that use the same search engine and the same texts:
   edition the digital text was made from** (read from the file's own header, with a link to a scan where there
   is one) and lists **editions to consult** for further research.
 * **Inscriptions and papyri:** Greek and Latin inscriptions of Sicily and the papyri.info corpora.
+* **Hebrew and Aramaic:** the Dead Sea Scrolls (about 1,000 manuscripts, ~390,000 words) as an optional
+  collection in the Store, searched like the Greek and Latin texts (see *Hebrew and Aramaic* below).
 * **Your own texts:** plain text, TEI/EpiDoc XML, PDFs with selectable text, or a zip of these. Drag a file or
   folder onto the window to import it.
 
@@ -40,7 +42,7 @@ The programs are not code-signed, so your system may warn you the first time:
 
 ### First run: get some texts
 
-Open the **Sources** tab and press *Download & index* for the collections you want. They are downloaded
+Open the **Store** tab and press *Download & index* for the collections you want. They are downloaded
 from GitHub, indexed on your computer and stored in the data folder shown at the bottom of that tab.
 
 | Collection | Contents | Roughly (measured while developing) |
@@ -51,6 +53,7 @@ from GitHub, indexed on your computer and stored in the data folder shown at the
 | Patrologia Latina (optional) | Migne's Latin Church Fathers and medieval authors, ~21 million words, OCR-based edition (expect errors) | **~1.5 GB download**, ~15 seconds to index, ~230 MB on disk |
 | I.Sicily (optional) | ~3,900 Greek and Latin inscriptions of ancient Sicily, with line numbers, dates and English translations | small download, ~3 seconds to index, ~4 MB on disk |
 | Papyri.info (optional) | ~60,000 documentary papyri (DDbDP, with titles and dates from the HGV) and ~2,300 literary papyri (DCLP), ~5 million words, ~7,700 translations | ~600 MB download, ~75 seconds to index, ~145 MB on disk |
+| Dead Sea Scrolls, Hebrew and Aramaic (optional) | ~1,000 biblical and non-biblical manuscripts from Qumran and other Judean Desert sites (Martin Abegg's transcriptions in the CACCHT / ETCBC dataset, `ETCBC/dss`), one passage per manuscript line, with their lexemes | ~53 MB download, a few seconds to index, ~12 MB on disk. **CC BY-NC 4.0: non-commercial use only** |
 | Lemma data | Universal Dependencies treebanks, MorphGNT, LSJ and Lewis & Short; enables *All forms of the word* and the reader’s hover pop-up | larger download because of the dictionaries (size not yet measured) |
 
 All the text collections together need on the order of 2 GB of memory while the program runs (an
@@ -142,9 +145,39 @@ an author or work in the summary above the results.
 * **Author names** are the catalogue names of the source collection, replaced by a standard name when the
   author is in the date table.
 
+## Hebrew and Aramaic (Dead Sea Scrolls)
+
+Install *Dead Sea Scrolls (Hebrew and Aramaic)* in the **Store** tab. Nothing is bundled: the 20 small data
+files of the `ETCBC/dss` dataset (version 2.0.1) are downloaded and indexed on your computer. The collection is
+licensed **CC BY-NC 4.0**, so it is for non-commercial use only.
+
+* **Texts and citations.** One document per manuscript (`1QS`, `4Q161`, `Mas1k` ... with a common name where the
+  program knows one), one passage per manuscript line, cited as `fragment-or-column:line`, with the biblical verse
+  in brackets for biblical manuscripts, for example `3:7 (Is 61:1)`. The author field says *Dead Sea Scrolls
+  (Bible manuscripts)* or *Dead Sea Scrolls (non-biblical)*, so you can type `non-biblical` or `Bible` in the
+  *Author(s)* filter. The dataset has no dates, so the texts are undated.
+* **Typing Hebrew.** Type or paste Hebrew, or use the **א ב ג** button for an on-screen keyboard. Points,
+  cantillation marks and final letters are ignored: `עין` finds `עינ`.
+* **Prefixes.** Hebrew and Aramaic write ו ה ב כ ל מ ש in front of a word. A whole-word search finds only the word
+  as written; tick *Hebrew/Aramaic: also with prefixes* to find it with one to three of these letters in front.
+* **All forms of a word.** The match type *All forms (lemma)* uses the lexemes of the dataset: type a form and every
+  written form of the same lexeme is searched and listed. As for Greek and Latin, a form that belongs to several
+  lexemes searches all of them (the list under the result count shows what was searched).
+* **Supplied text.** Letters that an editor restored are written in square brackets, `ו[יאמר]`, and a word supplied
+  in full as `[יאמר]`; `[…]` is a gap. *Supplied (bracketed) text* can leave out the words supplied in full, or
+  every word with any supplied letter. The option works on any text that marks restorations with square brackets.
+* **Language.** Hits are marked HEB or ARC (Hebrew or Aramaic, by the words of each line); the *Language* filter
+  has *Hebrew only* and *Aramaic only*. The default, *Any language*, searches every installed collection.
+* **Display.** Hebrew is shown from right to left. If you import your own Hebrew or Aramaic texts, choose the
+  language when you import them; Hebrew PDFs often extract with the letters in reverse order, so a text file is
+  safer.
+* **What is not here (yet).** The reading of biblical parallels and the word statistics of the earlier
+  stand-alone Dead Sea Scrolls program are not part of Lexiconis. The dataset is a transcription; check
+  readings against the editions and the photographs before you cite them.
+
 ## Your own texts and PDFs
 
-*Sources → Add your own texts* accepts `.txt`, TEI/EpiDoc `.xml`, `.pdf` and `.zip` (in the window, drag
+*Store → Add your own texts* accepts `.txt`, TEI/EpiDoc `.xml`, `.pdf` and `.zip` (in the window, drag
 a file or folder onto it or type its path). Give an author, a language and optionally a date so that results
 can be filtered and cited. For PDFs, the text must be selectable (not a scan; scans need OCR first), and
 old non-Unicode Greek fonts often extract as nonsense. The program warns if the extracted text looks
@@ -204,7 +237,11 @@ repository's **Actions** tab to see why.
 * Searching the translations themselves is not implemented; translations are shown next to Greek/Latin hits.
 * No statistics and no parallel reader (by design for this version).
 * A search for a very common word sorted by *date* has to scan everything and can take several seconds.
-* In the desktop window the on-screen keyboard adds characters at the end of the search box.
+* In the desktop window the on-screen keyboards add characters at the end of the search box.
+* Hebrew and Aramaic: there is no morphological pop-up in the reader (no Hebrew morphology is installed), and
+  the desktop window shows a very long hit as several lines of its own rather than wrapping it. Texts in Greek
+  and Hebrew on one line are laid out by the first letter of the line, so a line that begins with Greek is
+  shown left to right.
 
 ## Licences
 

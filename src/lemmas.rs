@@ -66,6 +66,19 @@ impl LemmaBuilder {
         }
     }
 
+    /// One tagged word from any other source (the Dead Sea Scrolls lexemes): the written form and its lemma.
+    pub fn add_pair(&mut self, form: &str, lemma: &str) {
+        let nf = normalize(form);
+        let nl = normalize(lemma);
+        if nf.is_empty() || nl.is_empty() {
+            return;
+        }
+        self.tokens += 1;
+        *self.counts.entry((nl.clone(), nf.clone())).or_insert(0) += 1;
+        self.lemma_display.entry(nl).or_insert_with(|| lemma.to_string());
+        self.form_display.entry(nf).or_insert_with(|| form.to_lowercase());
+    }
+
     /// MorphGNT files: `ref pos parse text word normalized lemma`, one Greek New Testament word per line.
     pub fn add_morphgnt(&mut self, text: &str) {
         for line in text.lines() {

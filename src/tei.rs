@@ -12,6 +12,16 @@ pub const L_LAT: u8 = 1;
 pub const L_OTH: u8 = 2;
 /// No xml:lang was given anywhere above the text (resolved to the document language on import).
 pub const L_UNSET: u8 = 3;
+/// Hebrew and Aramaic text (Dead Sea Scrolls, own imports). Added in 0.6.0; the saved format is unchanged
+/// because `Pass.lang` is a plain byte.
+pub const L_HEB: u8 = 4;
+pub const L_ARC: u8 = 5;
+
+/// Is this passage language one that is tokenised and indexed (Greek, Latin, Hebrew, Aramaic)?
+#[inline]
+pub fn is_text_lang(l: u8) -> bool {
+    matches!(l, L_GRC | L_LAT | L_HEB | L_ARC)
+}
 
 pub struct RawPass {
     pub r: String,

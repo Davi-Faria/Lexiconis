@@ -2,12 +2,12 @@
 
 use crate::authors::{date_label, period_for, AuthorDb};
 use crate::corpus::{Doc, DocInput};
-use crate::norm::is_greek_text;
-use crate::tei::{RawPass, L_GRC, L_LAT};
+use crate::norm::{is_greek_text, is_hebrew_char};
+use crate::tei::{RawPass, L_ARC, L_GRC, L_HEB, L_LAT};
 
 #[derive(Clone, Default, Debug)]
 pub struct LocalDefaults {
-    /// auto | grc | lat
+    /// auto | grc | lat | heb | arc
     pub lang: String,
     pub author: String,
     pub title: String,
@@ -30,15 +30,20 @@ pub fn slug(s: &str) -> String {
 }
 
 fn detect_lang(s: &str) -> u8 {
-    let (mut g, mut l) = (0usize, 0usize);
+    let (mut g, mut l, mut h) = (0usize, 0usize, 0usize);
     for c in s.chars().filter(|c| c.is_alphabetic()) {
-        if is_greek_text(&c.to_string()) {
+        if is_hebrew_char(c) {
+            h += 1;
+        } else if is_greek_text(&c.to_string()) {
             g += 1;
         } else {
             l += 1;
         }
     }
-    if g > l {
+    // Hebrew script is taken as Hebrew; Aramaic in square script has to be chosen by hand
+    if h > g && h > l {
+        L_HEB
+    } else if g > l {
         L_GRC
     } else {
         L_LAT
@@ -49,6 +54,8 @@ fn pass_lang(d: &LocalDefaults, text: &str) -> u8 {
     match d.lang.as_str() {
         "grc" => L_GRC,
         "lat" => L_LAT,
+        "heb" => L_HEB,
+        "arc" => L_ARC,
         _ => detect_lang(text),
     }
 }
@@ -59,7 +66,7 @@ pub fn looks_garbled(text: &str) -> bool {
     let mut good = 0usize;
     for c in text.chars().filter(|c| !c.is_whitespace()) {
         total += 1;
-        if c.is_ascii() || ('\u{0370}'..='\u{03FF}').contains(&c) || ('\u{1F00}'..='\u{1FFF}').contains(&c) || ('\u{00C0}'..='\u{024F}').contains(&c) || ('\u{0300}'..='\u{036F}').contains(&c) || matches!(c, '·' | '’' | '“' | '”' | '—' | '–' | '«' | '»') {
+        if c.is_ascii() || ('\u{0370}'..='\u{03FF}').contains(&c) || ('\u{1F00}'..='\u{1FFF}').contains(&c) || ('\u{00C0}'..='\u{024F}').contains(&c) || ('\u{0300}'..='\u{036F}').contains(&c) || ('\u{0590}'..='\u{05FF}').contains(&c) || matches!(c, '·' | '’' | '“' | '”' | '—' | '–' | '«' | '»') {
             good += 1;
         }
     }
@@ -112,10 +119,15 @@ pub fn make_doc(
     let lang_code = match d.lang.as_str() {
         "grc" => "grc",
         "lat" => "lat",
+        "heb" => "heb",
+        "arc" => "arc",
         _ => {
-            let g = passages.iter().filter(|p| p.lang == L_GRC).count();
-            if g * 2 > passages.len() {
+            let n = passages.len();
+            let count = |code: u8| passages.iter().filter(|p| p.lang == code).count();
+            if count(L_GRC) * 2 > n {
                 "grc"
+            } else if count(L_HEB) * 2 > n {
+                "heb"
             } else {
                 "lat"
             }

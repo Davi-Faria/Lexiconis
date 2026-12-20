@@ -119,3 +119,9 @@ button:disabled { opacity: .5; cursor: default; }
 .srcinfo h4 { margin: .5rem 0 .1rem; font-size: .8rem; font-weight: 600; }
 .srcinfo ul { margin: .1rem 0 .3rem 1.1rem; padding: 0; }
 .srcinfo p { margin: .2rem 0; }
+
+/* Hebrew and Aramaic read from right to left */
+.ctx[dir="rtl"] { font-size: 1.35rem; }
+.pline > span[dir="rtl"] { flex: 1; font-size: 1.3rem; }
+.keyboard[dir="rtl"] button { font-size: 1.3rem; }
+.expansions .forms[dir="rtl"] { font-size: 1.2rem; }

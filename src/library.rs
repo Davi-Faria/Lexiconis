@@ -18,6 +18,8 @@ pub struct TransOut {
 pub struct Library {
     pub corpora: Vec<Arc<Corpus>>,
     pub lemmas: Option<Arc<LemmaDb>>,
+    /// lexemes of the Dead Sea Scrolls (Hebrew and Aramaic), built when that collection is installed
+    pub lemmas_dss: Option<Arc<LemmaDb>>,
     pub morph: Option<Arc<MorphDb>>,
     #[allow(dead_code)]
     pub authors: Arc<AuthorDb>,
@@ -28,7 +30,7 @@ pub struct Library {
 
 impl Library {
     pub fn new(authors: Arc<AuthorDb>, editions: Arc<EditionDb>) -> Library {
-        Library { corpora: Vec::new(), lemmas: None, morph: None, authors, editions, trans_cache: Mutex::new(HashMap::new()), work_trans: HashMap::new() }
+        Library { corpora: Vec::new(), lemmas: None, lemmas_dss: None, morph: None, authors, editions, trans_cache: Mutex::new(HashMap::new()), work_trans: HashMap::new() }
     }
 
     /// Call after corpora were added or removed.

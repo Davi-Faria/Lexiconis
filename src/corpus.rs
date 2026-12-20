@@ -4,7 +4,7 @@
 //! in one big string arena; the index maps every folded word form to the passages that contain it.
 
 use crate::norm::{normalize, tokenize};
-use crate::tei::{RawPass, L_GRC, L_LAT};
+use crate::tei::{is_text_lang, RawPass};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -245,7 +245,7 @@ pub fn build_corpus(
                     lang: rp.lang,
                 });
             }
-            if rp.lang == L_GRC || rp.lang == L_LAT {
+            if is_text_lang(rp.lang) {
                 words += tokenize(&rp.text).len() as u32;
             }
         }
@@ -272,7 +272,7 @@ pub fn build_corpus(
                 let doc = &c.docs[base + gi];
                 for pid in doc.p_start..doc.p_end {
                     let ps = &c.passages[pid as usize];
-                    if ps.lang != L_GRC && ps.lang != L_LAT {
+                    if !is_text_lang(ps.lang) {
                         continue;
                     }
                     let i = pid - doc.p_start;

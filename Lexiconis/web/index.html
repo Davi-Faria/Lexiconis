@@ -24,11 +24,13 @@
 <section id="tab-search" class="panel">
   <form id="form" autocomplete="off">
     <div class="searchrow">
-      <input id="q" type="text" spellcheck="false" placeholder="Type a word or phrase: λόγος, logos, lo/gos, arma virumque, ἀρετ*" autofocus>
+      <input id="q" type="text" spellcheck="false" placeholder="Type a word or phrase: λόγος, logos, lo/gos, arma virumque, ἀρετ*, עין" autofocus>
       <button type="submit" id="go" class="primary">Search</button>
       <button type="button" id="kbtoggle" class="ghost" title="Greek letters and accents">α β γ</button>
+      <button type="button" id="hbtoggle" class="ghost" title="Hebrew and Aramaic letters">א ב ג</button>
     </div>
     <div id="keyboard" class="keyboard" hidden></div>
+    <div id="keyboard-he" class="keyboard" hidden></div>
 
     <div class="grid">
       <label>Match type
@@ -54,9 +56,18 @@
       </label>
       <label>Language
         <select id="lang">
-          <option value="both">Greek and Latin</option>
+          <option value="both">Any language</option>
           <option value="grc">Greek only</option>
           <option value="lat">Latin only</option>
+          <option value="heb">Hebrew only</option>
+          <option value="arc">Aramaic only</option>
+        </select>
+      </label>
+      <label>Supplied (bracketed) text
+        <select id="recon">
+          <option value="all">Show everything</option>
+          <option value="skip_full">Leave out words supplied in full</option>
+          <option value="skip_any">Leave out any word with supplied letters</option>
         </select>
       </label>
     </div>
@@ -65,6 +76,7 @@
       <label><input type="checkbox" id="diacritics"> Accents and breathings must match</label>
       <label><input type="checkbox" id="enclitics"> Latin: also find with -que / -ne / -ve</label>
       <label><input type="checkbox" id="elision"> Greek: also find elided forms (ἀλλ’, δ’)</label>
+      <label><input type="checkbox" id="prefixes"> Hebrew/Aramaic: also find with prefixes (ו ה ב כ ל מ ש)</label>
     </div>
 
     <details class="filters" id="filters">
@@ -152,7 +164,7 @@
     <div class="grid">
       <label>Collection name <input id="l-name" type="text" placeholder="My texts"></label>
       <label>Language
-        <select id="l-lang"><option value="auto">Detect automatically</option><option value="grc">Greek</option><option value="lat">Latin</option></select>
+        <select id="l-lang"><option value="auto">Detect automatically</option><option value="grc">Greek</option><option value="lat">Latin</option><option value="heb">Hebrew</option><option value="arc">Aramaic</option></select>
       </label>
       <label>Author <input id="l-author" type="text" placeholder="e.g. Cicero"></label>
       <label>Title <small>(for a single file)</small> <input id="l-title" type="text"></label>
@@ -184,8 +196,9 @@
   <ul class="help">
     <li><b>Typing Greek:</b> use the <i>α β γ</i> button for letters and accents, paste polytonic text, type plain Latin letters (<code>logos</code> finds λόγος), or use TLG Beta Code (<code>lo/gos</code>).</li>
     <li><b>Accents are ignored</b> unless you tick the box. Capitals, final sigma (ς/σ) and iota subscripts never matter. In Latin, <i>u/v</i> and <i>i/j</i> are the same letter, so <code>vir</code> finds <i>uir</i>.</li>
+    <li><b>Typing Hebrew and Aramaic</b> (Dead Sea Scrolls, installed in the Store tab): use the <i>א ב ג</i> button or paste Hebrew. Points and final letters are ignored. Tick <i>also with prefixes</i> to find a word with ו ה ב כ ל מ ש in front. Square brackets in the text mark letters an editor supplied; <i>Supplied (bracketed) text</i> can leave those words out.</li>
     <li><b>Wildcards:</b> <code>*</code> stands for any letters, <code>?</code> for one letter: <code>ἀρετ*</code>, <code>*ουσ</code>, <code>am?r</code>.</li>
-    <li><b>All forms of a word:</b> choose <i>All forms of the word (lemma)</i>. Install lemma data first (Sources tab). You can type the dictionary form or any inflected form; the forms that were searched are shown above the results.</li>
+    <li><b>All forms of a word:</b> choose <i>All forms of the word (lemma)</i>. Install lemma data first (Store tab; the Dead Sea Scrolls bring their own). You can type the dictionary form or any inflected form; the forms that were searched are shown above the results.</li>
     <li><b>Several words:</b> an exact phrase (words next to each other, also across line breaks), words near each other, all words in the same passage, or any of them.</li>
     <li><b>Regular expressions</b> are matched against single words with accents removed and everything in lower case: <code>^ἀ.*ειδ</code>.</li>
     <li><b>Citations:</b> every result shows the reference (for example <i>Iliad 1.1</i>, book.line), the CTS URN, and links to the passage in Scaife Viewer and to the word in Logeion (LSJ and other dictionaries).</li>

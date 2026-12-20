@@ -3,6 +3,7 @@
 
 use crate::app::{App, Status};
 use crate::export;
+use crate::norm::is_hebrew_text;
 use crate::search::{build_hit, run_search, Hit, Prepared, Query};
 use crate::textimport::LocalDefaults;
 use eframe::egui::{
@@ -36,10 +37,12 @@ const MULTIS: &[(&str, &str)] = &[
     ("all", "All in the same passage"),
     ("any", "Any of the words"),
 ];
-const LANGS: &[(&str, &str)] = &[("both", "Greek and Latin"), ("grc", "Greek only"), ("lat", "Latin only")];
+const LANGS: &[(&str, &str)] = &[("both", "Any language"), ("grc", "Greek only"), ("lat", "Latin only"), ("heb", "Hebrew only"), ("arc", "Aramaic only")];
+const RECONS: &[(&str, &str)] = &[("all", "Show everything"), ("skip_full", "Leave out words supplied in full"), ("skip_any", "Leave out any word with supplied letters")];
+const HEBREW: &str = "א ב ג ד ה ו ז ח ט י כ ך ל מ ם נ ן ס ע פ ף צ ץ ק ר ש ת";
 const SORTS: &[(&str, &str)] = &[("corpus", "Collection / author / work"), ("date", "Date"), ("author", "Author name")];
 const SPLITS: &[(&str, &str)] = &[("auto", "Automatic"), ("paragraph", "By paragraph"), ("line", "By line")];
-const LLANGS: &[(&str, &str)] = &[("auto", "Detect automatically"), ("grc", "Greek"), ("lat", "Latin")];
+const LLANGS: &[(&str, &str)] = &[("auto", "Detect automatically"), ("grc", "Greek"), ("lat", "Latin"), ("heb", "Hebrew"), ("arc", "Aramaic")];
 const GREEK: &str = "α β γ δ ε ζ η θ ι κ λ μ ν ξ ο π ρ σ τ υ φ χ ψ ω";
 const MARKS: &[(&str, &str)] = &[
     ("\u{0301}", "acute"),
@@ -186,6 +189,8 @@ pub struct GuiApp {
     diacritics: bool,
     enclitics: bool,
     elision: bool,
+    prefixes: bool,
+    recon: String,
     authors: String,
     works: String,
     date_from: String,
@@ -197,6 +202,7 @@ pub struct GuiApp {
     per_page: usize,
     translations: bool,
     show_keyboard: bool,
+    show_hebrew_kb: bool,
     // results
     searching: bool,
     error: Option<String>,
@@ -251,6 +257,8 @@ impl GuiApp {
             diacritics: false,
             enclitics: false,
             elision: false,
+            prefixes: false,
+            recon: "all".into(),
             authors: String::new(),
             works: String::new(),
             date_from: String::new(),
@@ -262,6 +270,7 @@ impl GuiApp {
             per_page: 100,
             translations: true,
             show_keyboard: false,
+            show_hebrew_kb: false,
             searching: false,
             error: None,
             view: None,
@@ -354,6 +363,8 @@ impl GuiApp {
             diacritics: self.diacritics,
             enclitics: self.enclitics,
             elision: self.elision,
+            prefixes: self.prefixes,
+            recon: self.recon.clone(),
             authors: split(&self.authors),
             works: split(&self.works),
             corpora: if chosen.len() == installed.len() { vec![] } else { chosen },
@@ -517,6 +528,17 @@ impl GuiApp {
         });
     }
 
+    fn hebrew_keyboard(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal_wrapped(|ui| {
+            for h in HEBREW.split(' ') {
+                if ui.add(egui::Button::new(RichText::new(h).font(FontId::new(20.0, classical())))).clicked() {
+                    self.q.push_str(h);
+                }
+            }
+            ui.label(RichText::new("(added at the end of the search box; points and final forms do not matter)").weak().small());
+        });
+    }
+
     fn keyboard(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
             for g in GREEK.split(' ') {
@@ -540,7 +562,7 @@ impl GuiApp {
         let ctx = ui.ctx().clone();
         // search row
         ui.horizontal(|ui| {
-            let w = (ui.available_width() - 190.0).max(200.0);
+            let w = (ui.available_width() - 260.0).max(200.0);
             let resp = ui.add(
                 egui::TextEdit::singleline(&mut self.q)
                     .font(FontId::new(22.0, classical()))
@@ -554,9 +576,15 @@ impl GuiApp {
             if ui.add_sized([50.0, 30.0], egui::Button::new("α β γ")).on_hover_text("Greek letters and accents").clicked() {
                 self.show_keyboard = !self.show_keyboard;
             }
+            if ui.add_sized([50.0, 30.0], egui::Button::new(RichText::new("א ב ג").font(FontId::new(16.0, classical())))).on_hover_text("Hebrew and Aramaic letters").clicked() {
+                self.show_hebrew_kb = !self.show_hebrew_kb;
+            }
         });
         if self.show_keyboard {
             self.keyboard(ui);
+        }
+        if self.show_hebrew_kb {
+            self.hebrew_keyboard(ui);
         }
 
         egui::CollapsingHeader::new("Search options and filters").default_open(true).show(ui, |ui| {
@@ -576,6 +604,11 @@ impl GuiApp {
                 ui.checkbox(&mut self.diacritics, "Accents and breathings must match");
                 ui.checkbox(&mut self.enclitics, "Latin: also -que / -ne / -ve");
                 ui.checkbox(&mut self.elision, "Greek: also elided forms (ἀλλ’, δ’)");
+                ui.checkbox(&mut self.prefixes, "Hebrew/Aramaic: also with prefixes (ו ה ב כ ל מ ש)");
+            });
+            ui.horizontal_wrapped(|ui| {
+                ui.label("Supplied (bracketed) text:");
+                combo(ui, "recon", &mut self.recon, RECONS, 270.0);
             });
             ui.horizontal_wrapped(|ui| {
                 ui.label("Author(s):");
@@ -722,7 +755,11 @@ impl GuiApp {
                         let meta = [h.date.as_str(), h.source.as_str()].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join(" · ");
                         ui.label(RichText::new(meta).small().weak());
                     });
-                    ui.add(egui::Label::new(hit_job(h, dark, ui.available_width())));
+                    if is_rtl(&h.lang) {
+                        hit_rtl(ui, h, dark);
+                    } else {
+                        ui.add(egui::Label::new(hit_job(h, dark, ui.available_width())));
+                    }
                     if let Some(t) = &h.translation {
                         ui.label(RichText::new(format!("Translation {}", t.reference)).small().weak());
                         ui.label(RichText::new(&t.text).font(FontId::new(15.0, classical())));
@@ -823,6 +860,19 @@ impl GuiApp {
                             let fill = if *center { ui.visuals().selection.bg_fill.gamma_multiply(0.5) } else { Color32::TRANSPARENT };
                             egui::Frame::new().fill(fill).corner_radius(6).inner_margin(4).show(ui, |ui| {
                                 ui.label(RichText::new(reference).small().weak());
+                                if is_hebrew_text(text) {
+                                    // right to left, one line of words at a time (no hover pop-up for Hebrew)
+                                    let color = ui.visuals().strong_text_color();
+                                    let words: Vec<(String, bool)> = text.split_whitespace().map(|w| (w.to_string(), false)).collect();
+                                    let max_chars = (((w - 16.0) / (size * 0.6)) as usize).max(8);
+                                    for line in rtl_lines(&words, max_chars) {
+                                        let s = line.iter().map(|(w, _)| w.as_str()).collect::<Vec<_>>().join(" ");
+                                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+                                            ui.label(RichText::new(s).color(color).font(FontId::new(size, classical())));
+                                        });
+                                    }
+                                    return;
+                                }
                                 // one label per space-separated chunk, so that each word can be hovered
                                 ui.horizontal_wrapped(|ui| {
                                     ui.spacing_mut().item_spacing.x = size * 0.28;
@@ -859,7 +909,7 @@ impl GuiApp {
         let mut job: Option<Result<(), String>> = None;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             ui.label(RichText::new("The Lexiconis Store").font(FontId::new(28.0, classical())));
-            ui.label("Open collections for your library. Every item is free and works offline once installed.");
+            ui.label("Open collections for your library. Every item is free and works offline once installed; the licence of each is under Product details.");
             ui.horizontal(|ui| {
                 for (n, l) in ["All", "In your library", "Not installed"].iter().enumerate() {
                     ui.selectable_value(&mut self.store_filter, n as u8, *l);
@@ -900,6 +950,7 @@ impl GuiApp {
                     for (ui, (id, name, desc, license, size, kind, installed)) in cols.iter_mut().zip(row) {
                         let def = crate::sources::SOURCES.iter().find(|d| d.id == id.as_str());
                         let (mark, tint) = if kind == "lemmas" { ("λ", Color32::from_rgb(116, 74, 150)) }
+                            else if id == "dss" { ("א", Color32::from_rgb(30, 100, 150)) }
                             else if id.contains("latin") || id.contains("patro") { ("L", Color32::from_rgb(150, 62, 70)) }
                             else if id.contains("papyri") { ("Π", Color32::from_rgb(150, 112, 40)) }
                             else if id.contains("sicily") { ("Ι", Color32::from_rgb(40, 120, 110)) }
@@ -913,7 +964,7 @@ egui::Frame::group(ui.style()).fill(ui.visuals().faint_bg_color).corner_radius(1
                             });
                             ui.add(egui::Label::new(RichText::new(name).font(FontId::new(19.0, classical())).strong()).wrap());
                             if let Some(d) = def { ui.label(RichText::new(format!("by {}", d.repo.split('/').next().unwrap_or(""))).small().weak()); }
-                            ui.label(RichText::new("Free · open data").color(tint).strong());
+                            ui.label(RichText::new(if license.contains("non-commercial") { "Free · non-commercial use" } else { "Free · open data" }).color(tint).strong());
                             ui.add(egui::Label::new(desc).wrap());
                             egui::CollapsingHeader::new("Product details").id_salt(id).show(ui, |ui| {
                                 ui.label(format!("Licence: {}", license));
@@ -1002,6 +1053,7 @@ egui::Frame::group(ui.style()).fill(ui.visuals().faint_bg_color).corner_radius(1
             for line in [
                 "Typing Greek: use the α β γ button, paste polytonic text, type plain Latin letters (logos finds λόγος) or TLG Beta Code (lo/gos).",
                 "Accents are ignored unless you tick the box. Capitals, final sigma and iota subscripts never matter. In Latin u/v and i/j are the same letter, so vir also finds uir.",
+                "Typing Hebrew and Aramaic (Dead Sea Scrolls, installed in the Store tab): use the א ב ג button or paste Hebrew. Points and final letters are ignored. Tick ‘also with prefixes’ to find a word with ו ה ב כ ל מ ש in front; square brackets in the text mark letters an editor supplied, and you can leave those words out.",
                 "Wildcards: * stands for any letters, ? for one letter: ἀρετ*, *ουσ, am?r.",
                 "All forms of a word: choose ‘All forms of the word (lemma)’. Install lemma data first (Store tab). Type the dictionary form or any inflected form.",
                 "Several words: an exact phrase (also across verse lines), words near each other, all words in the same passage, or any of them.",
@@ -1066,11 +1118,69 @@ fn combo(ui: &mut egui::Ui, id: &str, value: &mut String, opts: &[(&str, &str)],
     });
 }
 
-fn hit_job(h: &Hit, dark: bool, width: f32) -> LayoutJob {
+fn is_rtl(lang: &str) -> bool {
+    matches!(lang, "heb" | "arc")
+}
+
+/// Cut Hebrew and Aramaic words into lines of about `max_chars` letters. The window's text engine lays a line that
+/// begins with a Hebrew letter out from right to left by itself, but a passage longer than the window is wide
+/// would wrap in the wrong order; so each line is a label of its own, in the order of the text (the first line
+/// of the passage first). The flag says the word belongs to the hit.
+fn rtl_lines(words: &[(String, bool)], max_chars: usize) -> Vec<Vec<(String, bool)>> {
+    let mut lines: Vec<Vec<(String, bool)>> = Vec::new();
+    let mut cur: Vec<(String, bool)> = Vec::new();
+    let mut n = 0usize;
+    for (w, hit) in words {
+        let len = w.chars().count() + 1;
+        if !cur.is_empty() && n + len > max_chars {
+            lines.push(std::mem::take(&mut cur));
+            n = 0;
+        }
+        cur.push((w.clone(), *hit));
+        n += len;
+    }
+    if !cur.is_empty() {
+        lines.push(cur);
+    }
+    lines
+}
+
+fn hit_formats(dark: bool, size: f32) -> (TextFormat, TextFormat) {
     let (bg, fg) = if dark { (Color32::from_rgb(107, 90, 22), Color32::from_rgb(255, 246, 214)) } else { (Color32::from_rgb(255, 229, 138), Color32::BLACK) };
-    let font = FontId::new(19.0, classical());
+    let font = FontId::new(size, classical());
     let plain = TextFormat { font_id: font.clone(), color: if dark { Color32::from_gray(225) } else { Color32::from_gray(30) }, ..Default::default() };
     let mark = TextFormat { font_id: font, color: fg, background: bg, ..Default::default() };
+    (plain, mark)
+}
+
+/// A Hebrew or Aramaic hit: the words before it, the hit and the words after it, right to left.
+fn hit_rtl(ui: &mut egui::Ui, h: &Hit, dark: bool) {
+    let width = ui.available_width();
+    let size = 20.0;
+    let (plain, mark) = hit_formats(dark, size);
+    let mut words: Vec<(String, bool)> = Vec::new();
+    words.extend(h.left.split_whitespace().map(|w| (w.to_string(), false)));
+    words.extend(h.hit.split_whitespace().map(|w| (w.to_string(), true)));
+    words.extend(h.right.split_whitespace().map(|w| (w.to_string(), false)));
+    let max_chars = ((width / (size * 0.6)) as usize).max(8);
+    for line in rtl_lines(&words, max_chars) {
+        let mut job = LayoutJob::default();
+        job.wrap.max_width = width;
+        for (i, (w, hit)) in line.iter().enumerate() {
+            if i > 0 {
+                let both = *hit && line[i - 1].1;
+                job.append(" ", 0.0, if both { mark.clone() } else { plain.clone() });
+            }
+            job.append(w, 0.0, if *hit { mark.clone() } else { plain.clone() });
+        }
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+            ui.add(egui::Label::new(job));
+        });
+    }
+}
+
+fn hit_job(h: &Hit, dark: bool, width: f32) -> LayoutJob {
+    let (plain, mark) = hit_formats(dark, 19.0);
     let nfc = |s: &str| -> String { s.nfc().collect() };
     let mut job = LayoutJob::default();
     job.wrap.max_width = width;

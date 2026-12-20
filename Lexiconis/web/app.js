@@ -67,11 +67,25 @@ function addMark(m) {
   el.setSelectionRange(nb.length, nb.length);
   el.focus();
 }
+const HEBREW = "א ב ג ד ה ו ז ח ט י כ ך ל מ ם נ ן ס ע פ ף צ ץ ק ר ש ת".split(" ");
+function buildHebrewKeyboard() {
+  const kb = $("keyboard-he");
+  kb.innerHTML = "";
+  kb.dir = "rtl";
+  for (const h of HEBREW) kb.appendChild(keyBtn(h, h, () => insertAtCursor(h)));
+}
 $("kbtoggle").addEventListener("click", () => { $("keyboard").hidden = !$("keyboard").hidden; });
+$("hbtoggle").addEventListener("click", () => { $("keyboard-he").hidden = !$("keyboard-he").hidden; });
+
+// Hebrew and Aramaic are written right to left; the browser orders the words itself when the element says so
+const isRtl = (l) => l === "heb" || l === "arc";
+const langAttr = (l) => ({ grc: "grc", lat: "la", heb: "he", arc: "arc" }[l] || "la");
+const dirAttr = (l) => (isRtl(l) ? ' dir="rtl"' : "");
+const hasHebrew = (s) => /[\u0590-\u05FF]/.test(s || "");
 
 // ------------------------------------------------------------------ form state
-const fieldIds = ["q", "mode", "multi", "near", "lang", "authors", "works", "date_from", "date_to", "context", "sort", "limit"];
-const boxIds = ["diacritics", "enclitics", "elision", "undated", "translations"];
+const fieldIds = ["q", "mode", "multi", "near", "lang", "recon", "authors", "works", "date_from", "date_to", "context", "sort", "limit"];
+const boxIds = ["diacritics", "enclitics", "elision", "prefixes", "undated", "translations"];
 function parseYear(s) {
   s = (s || "").trim();
   if (!s) return null;
@@ -90,6 +104,7 @@ function collect() {
   return {
     q: $("q").value.trim(), mode: $("mode").value, multi: $("multi").value, near: +$("near").value || 10,
     lang: $("lang").value, diacritics: $("diacritics").checked, enclitics: $("enclitics").checked, elision: $("elision").checked,
+    prefixes: $("prefixes").checked, recon: $("recon").value,
     authors: split($("authors").value), works: split($("works").value),
     corpora: chosen.length === all.length ? [] : chosen,
     date_from: df, date_to: dt, include_undated: $("undated").checked,
@@ -169,7 +184,7 @@ function renderResults(r, q) {
   if (r.expansions && r.expansions.length) {
     ex.hidden = false;
     ex.innerHTML = "<b>Forms searched (lemma data):</b>" + r.expansions.map((e) =>
-      `<div><i>${esc(e.lemma)}</i>: <span class="forms lang-grc">${e.forms.slice(0, 80).map(esc).join(", ")}${e.forms.length > 80 ? " …" : ""}</span> <small>(${e.forms.length} forms)</small></div>`).join("") +
+      `<div><i>${esc(e.lemma)}</i>: <span class="forms lang-grc"${hasHebrew(e.forms[0]) ? ' dir="rtl"' : ""}>${e.forms.slice(0, 80).map(esc).join(", ")}${e.forms.length > 80 ? " …" : ""}</span> <small>(${e.forms.length} forms)</small></div>`).join("") +
       "<small>Only forms found in the treebanks are included. Use ‘Begins with’ or wildcards to catch other forms.</small>";
   } else ex.hidden = true;
   if (notes) { setStatus(notes); }
@@ -223,7 +238,7 @@ function hitHtml(h) {
   const meta = [h.date, h.period && !h.date ? h.period : "", h.source].filter(Boolean).map(esc).join(" · ");
   return `<article class="hit">
     <header><span class="cit">${esc(h.citation)}</span><span class="badge">${esc(h.lang)}</span><span class="meta">${meta}</span></header>
-    <p class="ctx lang-${esc(h.lang)}" lang="${h.lang === "grc" ? "grc" : "la"}">${ctxHtml(h)}</p>
+    <p class="ctx lang-${esc(h.lang)}" lang="${langAttr(h.lang)}"${dirAttr(h.lang)}>${ctxHtml(h)}</p>
     ${trans}
     ${srcHtml(h)}
     <footer>
@@ -327,7 +342,7 @@ async function openPassage(corpus, pid) {
     $("m-title").textContent = `${d.author}, ${d.title}`;
     $("m-meta").textContent = [d.date, d.edition, d.urn].filter(Boolean).join("  ·  ");
     $("m-body").innerHTML = d.passages.map((p) =>
-      `<div class="pline${p.center ? " center" : ""}"><span class="ref">${esc(p.ref)}</span><span lang="${p.lang === "grc" ? "grc" : "la"}">${wordSpans(p.text)}</span></div>`).join("") +
+      `<div class="pline${p.center ? " center" : ""}"><span class="ref">${esc(p.ref)}</span><span lang="${langAttr(p.lang)}"${dirAttr(p.lang)}>${isRtl(p.lang) ? esc(p.text) : wordSpans(p.text)}</span></div>`).join("") +
       (d.translations.length ? '<div class="mtrans">' + d.translations.map((t) => `<p><span class="tl">Translation ${esc(t.ref)}${t.label ? " · " + esc(t.label.slice(0, 100)) : ""}</span><br>${esc(t.text)}</p>`).join("") + "</div>" : "");
     $("m-prev").disabled = !d.first; $("m-next").disabled = !d.last;
     $("m-prev").onclick = () => openPassage(corpus, d.prev_pid);
@@ -460,5 +475,6 @@ $("l-upload").addEventListener("click", async () => {
 // ------------------------------------------------------------------ start
 loadState();
 buildKeyboard();
+buildHebrewKeyboard();
 updateMultiUi();
 refreshStatus();

@@ -26,7 +26,12 @@ pub enum SourceKind {
     Isicily,
     /// papyri.info: DDbDP + HGV metadata + DCLP + translations
     Papyri,
+    /// the Dead Sea Scrolls (Hebrew and Aramaic), Text-Fabric files of ETCBC/dss; see `dss.rs`
+    Dss,
 }
+
+/// Id of the Dead Sea Scrolls collection (its lexemes are kept in `lemmas-dss.bin` and go with it).
+pub const DSS_ID: &str = "dss";
 
 pub struct SourceDef {
     pub kind: SourceKind,
@@ -106,6 +111,17 @@ pub const SOURCES: &[SourceDef] = &[
         attribution: "Duke Databank of Documentary Papyri (DDbDP), Heidelberger Gesamtverzeichnis der griechischen Papyrusurkunden Ägyptens (HGV) and Digital Corpus of Literary Papyri (DCLP), via Papyri.info (Integrating Digital Papyrology). https://papyri.info ; data: https://github.com/papyri/idp.data",
         size_hint: "large (about 600 MB download)",
         kind: SourceKind::Papyri,
+    },
+    SourceDef {
+        id: DSS_ID,
+        name: "Dead Sea Scrolls (Hebrew and Aramaic)",
+        description: "The Hebrew and Aramaic text of about 1,000 manuscripts from Qumran and other Judean Desert sites, biblical and non-biblical, about 390,000 words (Martin Abegg's transcriptions, in the CACCHT / ETCBC dataset). Cited by column or fragment and line; letters an editor supplied are in [square brackets]. Search whole words, words with prefixes, or all forms of a word (lexeme), and leave out reconstructed text. Free for non-commercial use only.",
+        repo: "ETCBC/dss",
+        branch: crate::dss::DSS_REF,
+        license: "CC BY-NC 4.0 (non-commercial use only)",
+        attribution: "Dead Sea Scrolls: transcriptions by Martin G. Abegg, Jr. (data files), converted by Jarod Jacobs, Martijn Naaijer and Dirk Roorda in the CACCHT project (Creating Annotated Corpora of Classical Hebrew Texts), ETCBC/dss. Licensed CC BY-NC 4.0: https://creativecommons.org/licenses/by-nc/4.0/ ; data: https://github.com/ETCBC/dss",
+        size_hint: "small (about 53 MB to download)",
+        kind: SourceKind::Dss,
     },
 ];
 
@@ -895,6 +911,9 @@ pub fn finish_corpus(id: &str, name: &str, description: &str, license: &str, att
 }
 
 pub fn install_source(def: &SourceDef, authors: &AuthorDb, data_dir: &Path, prog: &Progress) -> Result<Corpus, String> {
+    if def.kind == SourceKind::Dss {
+        return Err("The Dead Sea Scrolls are installed through dss::install".into());
+    }
     let zip_path = data_dir.join("downloads").join(format!("{}.zip", def.id));
     prog.set("downloading", 0, 0, &format!("Downloading {} ...", def.name));
     download(&github_zip_url(def.repo, def.branch), &zip_path, prog, def.name)?;
@@ -902,6 +921,7 @@ pub fn install_source(def: &SourceDef, authors: &AuthorDb, data_dir: &Path, prog
         SourceKind::Cts => import_zip(&zip_path, authors, def.id, LocalDefaults::default(), prog, true)?,
         SourceKind::Isicily => import_isicily_zip(&zip_path, def.id, prog)?,
         SourceKind::Papyri => import_papyri_zip(&zip_path, def.id, prog)?,
+        SourceKind::Dss => return Err("The Dead Sea Scrolls are installed through dss::install".into()),
     };
     let c = finish_corpus(def.id, def.name, def.description, def.license, def.attribution, docs, prog)?;
     let _ = std::fs::remove_file(&zip_path);

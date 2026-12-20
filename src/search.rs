@@ -3,7 +3,7 @@
 use crate::corpus::{Corpus, Doc};
 use crate::library::Library;
 use crate::norm::*;
-use crate::tei::{L_GRC, L_LAT};
+use crate::tei::{is_text_lang, L_ARC, L_GRC, L_HEB, L_LAT};
 use rayon::prelude::*;
 use regex::{Regex, RegexBuilder};
 use serde::{Deserialize, Serialize};
@@ -21,7 +21,7 @@ pub struct Query {
     /// phrase | near | all | any  (only used with more than one word)
     pub multi: String,
     pub near: usize,
-    /// both | grc | lat
+    /// both (any language) | grc | lat | heb | arc
     pub lang: String,
     pub diacritics: bool,
     pub enclitics: bool,
@@ -38,6 +38,12 @@ pub struct Query {
     pub limit: usize,
     /// corpus | date | author
     pub sort: String,
+    /// Hebrew and Aramaic: a whole-word search also finds the word with 1 to 3 of the prefix letters
+    /// ו ה ב כ ל מ ש written in front of it.
+    pub prefixes: bool,
+    /// Square-bracketed (reconstructed) text: all | skip_full (leave out words an editor supplied in full)
+    /// | skip_any (also leave out words with any supplied letter).
+    pub recon: String,
 }
 
 impl Default for Query {
@@ -62,6 +68,8 @@ impl Default for Query {
             offset: 0,
             limit: 100,
             sort: "corpus".into(),
+            prefixes: false,
+            recon: "all".into(),
         }
     }
 }
@@ -265,7 +273,7 @@ fn build_term(
     let mut t = TermM::new();
     let has_wild = raw.contains('*') || raw.contains('?');
     let mut variants = vec![raw.to_string()];
-    if q.lang != "lat" && is_ascii_wordish(raw) && !has_wild && q.mode != "regex" {
+    if !matches!(q.lang.as_str(), "lat" | "heb" | "arc") && is_ascii_wordish(raw) && !has_wild && q.mode != "regex" {
         let g = beta_to_greek(raw);
         if g != raw {
             variants.push(g);
@@ -286,20 +294,19 @@ fn build_term(
                     continue;
                 }
                 t.exact.insert(n.clone());
-                match &lib.lemmas {
-                    Some(db) => {
-                        for ex in db.expand(&n) {
-                            for f in &ex.folded_forms {
-                                t.exact.insert(f.clone());
-                            }
-                            expansions.push(ExpansionOut { term: v.clone(), lemma: ex.lemma, forms: ex.forms });
-                        }
+                let dbs: Vec<&crate::lemmas::LemmaDb> = [lib.lemmas.as_deref(), lib.lemmas_dss.as_deref()].into_iter().flatten().collect();
+                if dbs.is_empty() {
+                    let m = "Lemma data is not installed (Store tab), so only the exact form was searched.".to_string();
+                    if !notes.contains(&m) {
+                        notes.push(m);
                     }
-                    None => {
-                        let m = "Lemma data is not installed (Sources tab), so only the exact form was searched.".to_string();
-                        if !notes.contains(&m) {
-                            notes.push(m);
+                }
+                for db in dbs {
+                    for ex in db.expand(&n) {
+                        for f in &ex.folded_forms {
+                            t.exact.insert(f.clone());
                         }
+                        expansions.push(ExpansionOut { term: v.clone(), lemma: ex.lemma, forms: ex.forms });
                     }
                 }
             }
@@ -329,6 +336,11 @@ fn build_term(
                         if q.enclitics && !n.contains('\'') {
                             for enc in ["que", "ne", "ue"] {
                                 t.exact.insert(format!("{}{}", n, enc));
+                            }
+                        }
+                        if q.prefixes && is_hebrew_text(&n) {
+                            for f in heb_prefix_forms(&n) {
+                                t.exact.insert(f);
                             }
                         }
                         if q.elision {
@@ -445,6 +457,22 @@ struct Plan<'a> {
     multi: Multi,
     near: usize,
     cross: bool,
+    /// 0 = keep everything, 1 = leave out hits on words supplied in full by an editor, 2 = also those with any supplied letter
+    recon: u8,
+}
+
+/// Reconstruction state of one token, read from the square brackets in the text: 0 = none, 1 = some letters
+/// supplied (a bracket inside the word), 2 = the whole word supplied (`[word]`).
+fn recon_state(text: &str, t: &Tok) -> u8 {
+    let (s, e) = (t.s as usize, t.e as usize);
+    let span = &text[s..e];
+    if span.contains('[') || span.contains(']') {
+        return 1;
+    }
+    if text[..s].ends_with('[') && text[e..].starts_with(']') {
+        return 2;
+    }
+    0
 }
 
 type MatchCache<'c> = HashMap<&'c str, u8>;
@@ -462,7 +490,7 @@ fn verify<'c>(c: &'c Corpus, ci: usize, pid: u32, plan: &Plan, cache: &mut Match
         let d = &c.docs[p.doc as usize];
         if pid + 1 < d.p_end {
             let np = &c.passages[(pid + 1) as usize];
-            if np.lang == L_GRC || np.lang == L_LAT {
+            if is_text_lang(np.lang) {
                 let nt = c.pass_text(pid + 1);
                 for t in tokenize(nt) {
                     words.push(&nt[t.s as usize..t.e as usize]);
@@ -556,6 +584,15 @@ fn verify<'c>(c: &'c Corpus, ci: usize, pid: u32, plan: &Plan, cache: &mut Match
             }
         }
     }
+    if plan.recon > 0 {
+        out.retain(|h| {
+            let last = (h.e as usize).min(own - 1);
+            (h.s as usize..=last).all(|i| {
+                let st = recon_state(text, &toks[i]);
+                if plan.recon == 1 { st != 2 } else { st == 0 }
+            })
+        });
+    }
     out
 }
 
@@ -597,14 +634,21 @@ pub fn run_search(lib: &Library, q: &Query, max_hits: usize) -> Result<Prepared,
         }
     };
     let cross = matches!(multi, Multi::Phrase | Multi::Near);
-    let plan = Plan { terms: &terms, multi, near: q.near.clamp(1, 200), cross };
+    let recon = match q.recon.as_str() {
+        "skip_full" => 1,
+        "skip_any" => 2,
+        _ => 0,
+    };
+    let plan = Plan { terms: &terms, multi, near: q.near.clamp(1, 200), cross, recon };
     let authors_f: Vec<String> =
         q.authors.iter().map(|a| normalize_pattern(a.trim())).filter(|a| !a.is_empty()).collect();
     let works_f: Vec<String> = q.works.iter().map(|a| normalize_pattern(a.trim())).filter(|a| !a.is_empty()).collect();
     let lang_ok = |l: u8| match q.lang.as_str() {
         "grc" => l == L_GRC,
         "lat" => l == L_LAT,
-        _ => l == L_GRC || l == L_LAT,
+        "heb" => l == L_HEB,
+        "arc" => l == L_ARC,
+        _ => is_text_lang(l),
     };
 
     let mut raw: Vec<RawHit> = Vec::new();
@@ -728,6 +772,8 @@ pub fn lang_name(l: u8) -> &'static str {
     match l {
         L_GRC => "grc",
         L_LAT => "lat",
+        L_HEB => "heb",
+        L_ARC => "arc",
         _ => "other",
     }
 }
@@ -748,15 +794,33 @@ fn pct_encode(s: &str) -> String {
     o
 }
 
+/// Editorial brackets belong to the word they touch: a `[` just before a token and a `]` just after it are taken
+/// along, so that a hit on a word an editor supplied (`[עין]`) is shown with its brackets.
+fn open_before(text: &str, s: usize) -> usize {
+    if text[..s].ends_with('[') {
+        s - 1
+    } else {
+        s
+    }
+}
+
+fn close_after(text: &str, e: usize) -> usize {
+    if text[e..].starts_with(']') {
+        e + 1
+    } else {
+        e
+    }
+}
+
 fn left_context(c: &Corpus, doc: &Doc, pid: u32, text: &str, toks: &[Tok], s: usize, n: usize) -> String {
     let from = s.saturating_sub(n);
-    let mut left = if s > 0 { text[toks[from].s as usize..toks[s].s as usize].trim().to_string() } else { String::new() };
+    let mut left = if s > 0 { text[open_before(text, toks[from].s as usize)..open_before(text, toks[s].s as usize)].trim().to_string() } else { String::new() };
     let mut need = n - (s - from);
     let mut parts: Vec<String> = Vec::new();
     let mut p = pid;
     while need > 0 && p > doc.p_start {
         p -= 1;
-        if c.passages[p as usize].lang > L_LAT {
+        if !is_text_lang(c.passages[p as usize].lang) {
             continue;
         }
         let t = c.pass_text(p);
@@ -765,7 +829,7 @@ fn left_context(c: &Corpus, doc: &Doc, pid: u32, text: &str, toks: &[Tok], s: us
             continue;
         }
         let take = need.min(tk.len());
-        parts.push(t[tk[tk.len() - take].s as usize..].trim().to_string());
+        parts.push(t[open_before(t, tk[tk.len() - take].s as usize)..].trim().to_string());
         need -= take;
     }
     if !parts.is_empty() {
@@ -783,14 +847,14 @@ fn left_context(c: &Corpus, doc: &Doc, pid: u32, text: &str, toks: &[Tok], s: us
 fn right_context(c: &Corpus, doc: &Doc, pid: u32, text: &str, toks: &[Tok], e: usize, n: usize) -> String {
     let last = toks.len() - 1;
     let to = (e + n).min(last);
-    let mut right = if e < last { text[toks[e].e as usize..toks[to].e as usize].trim_start().to_string() } else { String::new() };
-    let tail_punct = if e <= last { &text[toks[if e < last { to } else { e }].e as usize..] } else { "" };
+    let mut right = if e < last { text[close_after(text, toks[e].e as usize)..close_after(text, toks[to].e as usize)].trim_start().to_string() } else { String::new() };
+    let tail_punct = if e <= last { &text[close_after(text, toks[if e < last { to } else { e }].e as usize)..] } else { "" };
     let mut need = n - (to - e.min(to));
     let mut parts: Vec<String> = Vec::new();
     let mut p = pid;
     while need > 0 && p + 1 < doc.p_end {
         p += 1;
-        if c.passages[p as usize].lang > L_LAT {
+        if !is_text_lang(c.passages[p as usize].lang) {
             continue;
         }
         let t = c.pass_text(p);
@@ -799,7 +863,7 @@ fn right_context(c: &Corpus, doc: &Doc, pid: u32, text: &str, toks: &[Tok], e: u
             continue;
         }
         let take = need.min(tk.len());
-        parts.push(t[..tk[take - 1].e as usize].trim().to_string());
+        parts.push(t[..close_after(t, tk[take - 1].e as usize)].trim().to_string());
         need -= take;
     }
     if e == last && !tail_punct.trim().is_empty() && parts.is_empty() {
@@ -852,7 +916,7 @@ pub fn build_hit(lib: &Library, rh: &RawHit, ctx: usize, with_trans: bool) -> Hi
     let left = left_context(c, d, rh.pid, text, &toks, s, ctx);
     let first_word;
     if e < own {
-        hit = text[toks[s].s as usize..toks[e].e as usize].to_string();
+        hit = text[open_before(text, toks[s].s as usize)..close_after(text, toks[e].e as usize)].to_string();
         first_word = text[toks[s].s as usize..toks[s].e as usize].to_string();
         right = right_context(c, d, rh.pid, text, &toks, e, ctx);
     } else {
@@ -860,7 +924,7 @@ pub fn build_hit(lib: &Library, rh: &RawHit, ctx: usize, with_trans: bool) -> Hi
         let nt = c.pass_text(rh.pid + 1);
         let ntoks = tokenize(nt);
         let ne = (e - own).min(ntoks.len().saturating_sub(1));
-        hit = format!("{} / {}", &text[toks[s].s as usize..], &nt[..ntoks[ne].e as usize]);
+        hit = format!("{} / {}", &text[open_before(text, toks[s].s as usize)..], &nt[..close_after(nt, ntoks[ne].e as usize)]);
         first_word = text[toks[s].s as usize..toks[s].e as usize].to_string();
         right = right_context(c, d, rh.pid + 1, nt, &ntoks, ne, ctx);
     }
@@ -903,7 +967,7 @@ pub fn build_hit(lib: &Library, rh: &RawHit, ctx: usize, with_trans: bool) -> Hi
         source: c.name.clone(),
         scaife,
         link_label,
-        logeion: if word_clean.is_empty() { String::new() } else { format!("https://logeion.uchicago.edu/{}", pct_encode(&word_clean)) },
+        logeion: if word_clean.is_empty() || matches!(p.lang, L_HEB | L_ARC) { String::new() } else { format!("https://logeion.uchicago.edu/{}", pct_encode(&word_clean)) },
         word: word_clean,
         translation,
     }
@@ -917,6 +981,24 @@ mod tests {
     fn set_ops() {
         assert_eq!(intersect(&[1, 3, 5, 7], &[3, 4, 7, 9]), vec![3, 7]);
         assert_eq!(expand_prev(&[0, 5]), vec![0, 4, 5]);
+    }
+
+    #[test]
+    fn brackets_stay_with_their_word() {
+        let t = "ו[יאמר] [עין] יש[רא]ל";
+        let toks = tokenize(t);
+        assert_eq!(toks.len(), 3);
+        // the word supplied in full: its brackets are outside the token and are taken along
+        let (s, e) = (toks[1].s as usize, toks[1].e as usize);
+        assert_eq!(&t[open_before(t, s)..close_after(t, e)], "[עין]");
+        // a partly supplied word already has its brackets inside the token
+        let (s, e) = (toks[2].s as usize, toks[2].e as usize);
+        assert_eq!(&t[open_before(t, s)..close_after(t, e)], "יש[רא]ל");
+        // recon_state reads the same brackets
+        assert_eq!(recon_state(t, &toks[0]), 1);
+        assert_eq!(recon_state(t, &toks[1]), 2);
+        assert_eq!(recon_state(t, &toks[2]), 1);
+        assert_eq!(recon_state("אל משה", &tokenize("אל משה")[0]), 0);
     }
 
     #[test]
